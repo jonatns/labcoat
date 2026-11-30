@@ -455,6 +455,187 @@ pub(crate) async fn call_with_broadcast(
     Ok(outcome)
 }
 
+/// One plain transfer: `amount` of the Alkane `block:tx` from the signing
+/// wallet to `recipient`, with no contract call.
+pub struct TransferRequest<'a> {
+    pub block: u128,
+    pub tx: u128,
+    pub amount: u128,
+    pub recipient: &'a str,
+    pub fee_rate: Option<f32>,
+}
+
+/// What a transfer did, read back from the indexer once it confirmed.
+#[derive(Debug, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TransferOutcome {
+    pub txid: String,
+    pub fee: u64,
+    /// The Alkane moved, `block:tx`.
+    pub alkane: String,
+    pub amount: String,
+    pub recipient: String,
+    /// The recipient's balance of the Alkane after the transfer, once
+    /// indexed. Absent while a public network has not confirmed it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub recipient_balance: Option<String>,
+    /// `pending` when a public network had not confirmed the transaction
+    /// by the time the wait ended. Absent otherwise.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub confirmation: Option<&'static str>,
+}
+
+/// The protostone of a plain transfer: one edict sending `amount` of the
+/// Alkane to the recipient at `v0`, and every other Alkane the spent
+/// outputs carry, with any excess of this one, back to the wallet at `v1`.
+pub fn transfer_spec(block: u128, tx: u128, amount: u128) -> String {
+    format!("v1:v1:[{block}:{tx}:{amount}:v0]")
+}
+
+fn transfer_invalid(message: String, hint: &'static str) -> LabcoatError {
+    LabcoatError::new("CONFIG_INVALID", message, hint)
+}
+
+/// Check a transfer before touching the wallet: a positive amount, and a
+/// recipient on the selected network.
+pub fn validate_transfer(config: &ToolkitConfig, amount: u128, recipient: &str) -> Result<()> {
+    use std::str::FromStr;
+    if amount == 0 {
+        return Err(transfer_invalid(
+            "a transfer must move at least 1 unit".into(),
+            "give the exact quantity to send; 0 would mean every unit the spent outputs carry",
+        ));
+    }
+    let network = crate::execute::bitcoin_network(config);
+    bitcoin::Address::from_str(recipient)
+        .map_err(|error| {
+            transfer_invalid(
+                format!("'{recipient}' is not a bitcoin address ({error})"),
+                "pass the recipient's address, for example from `labcoat wallet address`",
+            )
+        })?
+        .require_network(network)
+        .map_err(|_| {
+            transfer_invalid(
+                format!("recipient '{recipient}' does not belong to the selected network ({network})"),
+                "send to an address of the network this command targets, or select the other network",
+            )
+        })?;
+    Ok(())
+}
+
+/// Send Alkanes to an address in a transaction that calls no contract.
+pub async fn transfer(
+    config: &ToolkitConfig,
+    signer: &SignerSpec,
+    request: TransferRequest<'_>,
+) -> Result<TransferOutcome> {
+    let TransferRequest {
+        block,
+        tx,
+        amount,
+        recipient,
+        fee_rate,
+    } = request;
+    validate_transfer(config, amount, recipient)?;
+    let amount_u64 = u64::try_from(amount).map_err(|_| {
+        transfer_invalid(
+            format!("amount {amount} does not fit in u64"),
+            "transfer at most 18446744073709551615 units at a time",
+        )
+    })?;
+    let (block_u64, tx_u64) = match (u64::try_from(block), u64::try_from(tx)) {
+        (Ok(b), Ok(t)) => (b, t),
+        _ => {
+            return Err(transfer_invalid(
+                format!("{block}:{tx} is not a valid Alkane id"),
+                "use a block:tx id that fits in u64",
+            ))
+        }
+    };
+    let spec = transfer_spec(block, tx, amount);
+    let mut provider = system::connect_signing(config, signer).await?.provider;
+    let indexed = sync::wait_for_indexer(&provider, INDEXER_TIMEOUT)
+        .await
+        .ok();
+    let result = crate::execute::run(
+        &mut provider,
+        config,
+        crate::execute::ExecuteRequest {
+            spec: &spec,
+            envelope: None,
+            to_address: recipient.to_string(),
+            fee_rate,
+            max_indexed_height: indexed,
+            input_requirements: vec![
+                alkanes_cli_common::alkanes::types::InputRequirement::Alkanes {
+                    block: block_u64,
+                    tx: tx_u64,
+                    amount: amount_u64,
+                },
+            ],
+            payments: Vec::new(),
+        },
+    )
+    .await?;
+
+    // No contract runs, so there is no trace to wait for: read the
+    // recipient's balance back instead, once the indexer has the block.
+    let public = !config.network.uses_regtest();
+    let recipient_balance = if public {
+        None
+    } else {
+        let _ = sync::wait_for_indexer(&provider, INDEXER_TIMEOUT).await;
+        alkane_balance(&provider, recipient, block, tx).await.ok()
+    };
+    Ok(TransferOutcome {
+        confirmation: (public && recipient_balance.is_none()).then_some("pending"),
+        txid: result.reveal_txid,
+        fee: result.reveal_fee,
+        alkane: format!("{block}:{tx}"),
+        amount: amount.to_string(),
+        recipient: recipient.to_string(),
+        recipient_balance,
+    })
+}
+
+/// One address's balance of one Alkane, as a decimal string.
+async fn alkane_balance(
+    provider: &ConcreteProvider,
+    address: &str,
+    block: u128,
+    tx: u128,
+) -> Result<String> {
+    use alkanes_cli_common::traits::AlkanesProvider;
+    let balances = AlkanesProvider::get_balance(provider, Some(address))
+        .await
+        .map_err(|e| LabcoatError::classify(e.into()))?;
+    let value = serde_json::to_value(balances).unwrap_or_default();
+    let entries = value
+        .get("balances")
+        .and_then(serde_json::Value::as_array)
+        .cloned()
+        .or_else(|| value.as_array().cloned())
+        .unwrap_or_default();
+    let number = |v: Option<&serde_json::Value>| -> Option<u128> {
+        match v? {
+            serde_json::Value::Number(n) => n.as_u64().map(u128::from),
+            serde_json::Value::String(s) => s.parse().ok(),
+            _ => None,
+        }
+    };
+    let total: u128 = entries
+        .iter()
+        .filter(|entry| {
+            let id = entry.get("alkane_id");
+            number(id.and_then(|id| id.get("block"))) == Some(block)
+                && number(id.and_then(|id| id.get("tx"))) == Some(tx)
+        })
+        .filter_map(|entry| number(entry.get("balance")))
+        .sum();
+    Ok(total.to_string())
+}
+
 /// Read-only simulation.
 pub async fn simulate(
     config: &ToolkitConfig,
@@ -738,6 +919,14 @@ mod tests {
             DeployTarget::clone_of(32, 0).unwrap_err().code,
             "CONFIG_INVALID"
         );
+    }
+
+    #[test]
+    fn transfer_spec_sends_the_amount_to_v0_and_the_rest_to_v1() {
+        assert_eq!(transfer_spec(2, 12, 1), "v1:v1:[2:12:1:v0]");
+        let protostones = crate::execute::parse_spec(&transfer_spec(2, 12, 1)).unwrap();
+        assert_eq!(protostones.len(), 1);
+        assert!(protostones[0].cellpack.is_none());
     }
 
     #[test]

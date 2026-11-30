@@ -417,6 +417,20 @@ Arguments and options:
 - `--abi <CONTRACT>` (optional): Resolve the method name against this contract's ABI instead (labcoat.lock name or block:tx id) — for a call through a proxy, name the implementation
 - `--dry-run` (optional): Validate inputs and show what would happen without broadcasting
 
+### `labcoat transfer`
+
+Send an Alkane to an address, without calling any contract
+
+```text
+transfer <ALKANE> <AMOUNT> <TO>
+```
+
+Arguments and options:
+
+- `<ALKANE>` (required): Alkane to send: labcoat.lock name or block:tx id
+- `<AMOUNT>` (required): Exact quantity to send (an NFT such as an orbital is 1)
+- `<TO>` (required): Recipient bitcoin address
+
 ### `labcoat exchange`
 
 Atomically exchange one wallet's Alkane asset for another wallet's asset

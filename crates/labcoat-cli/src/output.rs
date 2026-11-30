@@ -151,6 +151,7 @@ const SCOPED_COMMANDS: &[&str] = &[
     "simulate",
     "state",
     "trace",
+    "transfer",
     "wallet",
 ];
 
@@ -436,6 +437,7 @@ fn build_document(command: &str, value: &Value, verbose: bool) -> Document {
         "status" | "up" => status_document(command, value, verbose),
         "doctor" => doctor_document(value),
         "balance" => balance_document(value),
+        "transfer" => transfer_document(value),
         "binaries" => binaries_document(value, verbose),
         "wallet-addresses" => wallet_addresses_document(value),
         "wallet-utxos" => wallet_utxos_document(value, verbose),
@@ -1635,6 +1637,37 @@ fn action_note(command: &str) -> Option<&'static str> {
         "snapshot" | "restore" => Some("Labcoat Network is stopped. `labcoat up` starts it."),
         _ => None,
     }
+}
+
+fn transfer_document(value: &Value) -> Document {
+    let mut document = Document::default();
+    let pending = sent_unconfirmed(value);
+    document.headline(
+        if pending { Tone::Info } else { Tone::Success },
+        if pending {
+            "Transfer sent"
+        } else {
+            "Transferred"
+        },
+    );
+    document.fields(fields(
+        value,
+        &[
+            ("Alkane", "alkane"),
+            ("Amount", "amount"),
+            ("To", "recipient"),
+            ("Recipient balance", "recipientBalance"),
+            ("Transaction", "txid"),
+            ("Fee", "fee"),
+        ],
+    ));
+    if pending {
+        document.note(
+            Tone::Info,
+            "Not confirmed yet. `labcoat balance <address>` shows it once a block includes it.",
+        );
+    }
+    document
 }
 
 fn balance_document(value: &Value) -> Document {

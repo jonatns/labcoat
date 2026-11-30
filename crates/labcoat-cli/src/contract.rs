@@ -1597,6 +1597,32 @@ pub async fn balance(ctx: &Ctx, address: &str) -> (&'static str, CmdResult) {
     ("balance", to_envelope(res))
 }
 
+pub async fn transfer(
+    ctx: &Ctx,
+    alkane: &str,
+    amount: u128,
+    recipient: &str,
+) -> (&'static str, CmdResult) {
+    let res = async {
+        let (block, tx) = resolve(&ctx.config, alkane)?;
+        let outcome = toolkit::transfer(
+            &ctx.config,
+            &ctx.signer_spec()?,
+            toolkit::TransferRequest {
+                block,
+                tx,
+                amount,
+                recipient,
+                fee_rate: ctx.config.fee_rate,
+            },
+        )
+        .await?;
+        Ok(serde_json::to_value(outcome).expect("serializable transfer outcome"))
+    }
+    .await;
+    ("transfer", to_envelope(res))
+}
+
 pub fn generate(ctx: &Ctx, cmd: GenerateCmd) -> (&'static str, CmdResult) {
     match cmd {
         GenerateCmd::Web { out_dir, build_dir } => {
