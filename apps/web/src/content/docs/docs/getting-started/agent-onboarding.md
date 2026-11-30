@@ -1,24 +1,37 @@
 ---
 title: Start with an agent
-description: The preflight a coding agent runs before it sets up Labcoat and creates a project.
+description: The procedure a coding agent follows to set up Labcoat and take the Counter starter through one increment.
 ---
 
-Hand a coding agent that has a terminal the prompt on the
-[home page](/), also served as plain text at
-[`/agent-prompt.txt`](/agent-prompt.txt). It sets up Labcoat, creates a
-project, and takes the Counter starter through one increment.
+Give a coding agent that has a terminal this one line, also on the
+[home page](/) and served as plain text at [`/agent-prompt.txt`](/agent-prompt.txt):
 
-The rest of this page is for the agent. Read all of it before you run
-anything else, including a check for whether Labcoat is installed; step 2
-has one that does not fail when it is missing. Read the page as plain text
-at [`/docs/getting-started/agent-onboarding.md.txt`](/docs/getting-started/agent-onboarding.md.txt)
-rather than as this HTML page. It covers what happens before
-`labcoat init`. After that, the project's own `AGENTS.md` and `SKILL.md`
-take over, because they match the installed release.
+```text
+Read and follow https://labcoat.sh/agent-onboarding/SKILL.md to install Labcoat and run the Counter starter in a new project.
+```
 
-This page describes Labcoat 0.4.0 and later. It gives information, not
-permission: do only what the person who started the session asked for, and
-follow your tool approvals.
+[`/agent-onboarding/SKILL.md`](/agent-onboarding/SKILL.md) is this page as
+Markdown. The rest of it is for the agent: what it checks before it installs
+anything, where it stops to ask you, and what it reports when it is done.
+
+## How to use this procedure
+
+Execute the steps in order and read all of them before you run anything,
+including a check for whether Labcoat is installed: step 2 has one that does
+not fail when it is missing. Running the procedure again is safe. It never
+reinstalls a current Labcoat, and never replaces or resets an existing
+project, wallet, or chain.
+
+This page gives information, not permission. Do only what the person who
+started the session asked for, and follow your tool approvals. Installing a
+system package, upgrading an older Labcoat, and changing the person's shell
+environment are theirs to do: when a step needs one, stop and report it as
+step 7 describes. Run everything else yourself.
+
+Steps 1 to 5 end at `labcoat init`. From step 6 on, the project's own
+`AGENTS.md` and `SKILL.md` are the source of truth for commands and flags,
+because they match the installed release; this page tracks the main branch
+and describes Labcoat 0.4.0 and later.
 
 ## 1. Platform
 
@@ -44,8 +57,8 @@ an error.
   the upgrade is the installer below, followed by `labcoat upgrade` in each
   existing project. Upgrading changes the local network other projects use;
   see [Upgrading from a Qubitcoin-based release](/docs/labcoat-network/#upgrading-from-a-qubitcoin-based-release).
-- **Labcoat is missing:** install it only if the prompt you were given
-  authorizes the installer.
+- **Labcoat is missing:** install it only if the person asked you to
+  install or set up Labcoat.
 
 The installer is a shell script in the Labcoat repository. Take it from the
 latest release tag, which is published only after release acceptance passes,
@@ -122,8 +135,8 @@ never stop the other program.
 
 ## 5. Create the project
 
-Choose a directory name that does not exist yet. `labcoat init` refuses an
-existing one.
+Choose a directory name in the person's workspace that does not exist yet.
+`labcoat init` refuses an existing one.
 
 ```bash
 labcoat init <name> --json
@@ -131,17 +144,52 @@ cd <name>
 ```
 
 `result.directory` is the directory it created. Enter it, then read `AGENTS.md`
-and `SKILL.md` there and follow them. `labcoat docs --llm` prints the full
-reference for the installed release.
+and `SKILL.md` there. `labcoat docs --llm` prints the full reference for the
+installed release.
 
-Two things to carry over:
+## 6. Run the Counter starter
 
-- The first `labcoat test` installs the pinned Rust toolchain and builds
-  every dependency, which can take up to 20 minutes. Do not ask your tools
-  for one long wait: most cap a single command or wait at a few minutes and
-  reject a longer one. Start the test once in the background and check on
-  it in short intervals. Never start a second build beside it.
-- After `labcoat up --ci`, confirm that `result.endpoints.rpc` is a
-  `127.0.0.1` address and that the `project config` check of
-  `labcoat doctor --json` reads `targets labcoat at` that address, before
-  you deploy or call anything.
+Follow the project's `SKILL.md` for the commands. The goal is the Counter
+contract the starter declares, taken through one increment on Labcoat
+Network:
+
+1. Run the native tests. The first run installs the pinned Rust toolchain
+   and builds every dependency, which can take up to 20 minutes. Do not ask
+   your tools for one long wait: most cap a single command or wait at a few
+   minutes and reject a longer one. Start the tests once in the background
+   and check on them in short intervals. Never start a second build beside
+   them.
+2. Start Labcoat Network. It comes with a funded wallet; never create,
+   import, or move keys.
+3. Before anything that writes, confirm that `result.endpoints.rpc` from
+   starting the network is a `127.0.0.1` address and that the
+   `project config` check of `labcoat doctor --json` reads `targets labcoat at`
+   that address. If it does not, stop and report it.
+4. Deploy the Counter as the project's `deploy.rs` declares it, and keep its
+   contract ID.
+5. Simulate `get_count`: `result.decoded.uint` is `0`.
+6. Call `increment`, check that it succeeded, and keep its transaction ID.
+7. Simulate `get_count` again: `result.decoded.uint` is `1`.
+8. Trace the increment transaction and read its typed events: a `call`, then
+   a `return`.
+
+If a command's JSON envelope reports an error, `error.hint` names the next
+command to run. If a write ends unclearly, it may already have broadcast:
+trace it and simulate again before you repeat it.
+
+## 7. Report
+
+When the Counter reads `1`, report:
+
+- The project path and the Labcoat version.
+- The test result.
+- The Counter contract ID.
+- That `decoded.uint` changed from `0` to `1`, as simulate reported it.
+- The increment transaction ID, and a summary of that transaction's typed
+  `call` and `return` trace events. `return_data` is raw little-endian hex,
+  not a decoded value: label any you quote as raw hex.
+
+If you stopped early, report the step, what you found, and exactly what the
+person has to do before you can continue: the system package and what it is
+for, the installed version and the upgrade, the environment variable, or the
+program holding the port. Then list anything else you skipped.

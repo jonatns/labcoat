@@ -96,8 +96,7 @@ d.<span class="k">contract</span>(<span class="s">"market"</span>, <span class="
               <button type="button" role="tab" id="start-tab-manual" aria-controls="start-panel-manual" aria-selected="false" tabindex="-1">Manual</button>
             </div>
             <div class="start-panel" role="tabpanel" id="start-panel-agent" aria-labelledby="start-tab-agent">
-              <AgentPrompt id="hero-agent-prompt" />
-              <p class="start-note"><a href="/docs/getting-started/agent-onboarding/">What your agent checks before it installs anything <span aria-hidden="true">→</span></a></p>
+              <AgentPrompt id="hero-agent-prompt" variant="row" />
             </div>
             <div class="start-panel" role="tabpanel" id="start-panel-manual" aria-labelledby="start-tab-manual" hidden>
               <CopyCommand command="curl -fsSL https://labcoat.sh/install | sh" label="Copy install command" />
@@ -184,6 +183,7 @@ d.<span class="k">contract</span>(<span class="s">"market"</span>, <span class="
             <p>These files are generated from the CLI on <code>main</code>. <code>labcoat docs --llm</code> prints the same reference for the version you have installed.</p>
             <ul class="link-list">
               <li><a href="/docs/getting-started/agent-onboarding/">Start with an agent</a></li>
+              <li><a href="/agent-onboarding/SKILL.md">/agent-onboarding/SKILL.md</a></li>
               <li><a href="/llms.txt">/llms.txt</a></li>
               <li><a href="/llms-full.txt">/llms-full.txt</a></li>
               <li><a href="/reference/cli.json">/reference/cli.json</a></li>
@@ -243,9 +243,10 @@ d.<span class="k">contract</span>(<span class="s">"market"</span>, <span class="
             const target = button.dataset.copyTarget
               ? document.getElementById(button.dataset.copyTarget)
               : button.parentElement?.querySelector('code');
-            // The prompt is folded away until asked for: open it first.
-            target?.closest('details')?.setAttribute('open', '');
-            if (target) window.getSelection()?.selectAllChildren(target);
+            if (target) {
+              target.hidden = false;
+              window.getSelection()?.selectAllChildren(target);
+            }
             say('Selected', 'The clipboard is unavailable. The text is selected; copy it with your keyboard.');
           }
           window.setTimeout(reset, 1800);

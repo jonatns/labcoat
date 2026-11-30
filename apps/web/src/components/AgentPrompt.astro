@@ -1,30 +1,32 @@
 ---
 import Icon from './Icon.astro';
-import { agentPrompt, agentPromptParagraphs } from '@/agent-prompt';
+import { agentPrompt } from '@/agent-prompt';
 
 interface Props {
-  /** Unique per page: the copy button selects this element as a fallback. */
+  /** Unique per page: shown and selected when the clipboard is unavailable. */
   id: string;
+  /** `row` matches the install command beside it; `button` is a call to action. */
+  variant?: 'row' | 'button';
 }
 
-const { id } = Astro.props;
+const { id, variant = 'button' } = Astro.props;
 ---
 
-<div class="agent-prompt">
-  <div class="agent-prompt-bar">
-    <p>Paste this into Claude Code, Codex, or another coding agent with terminal access.</p>
+<div class:list={['agent-prompt', `agent-prompt-${variant}`]}>
+  {variant === 'row' ? (
+    <div class="agent-prompt-frame">
+      <span class="agent-prompt-glyph" aria-hidden="true">&gt;</span>
+      <span class="agent-prompt-label">Prompt for your coding agent</span>
+      <button type="button" data-copy={agentPrompt} data-copy-target={id} aria-label="Copy agent prompt">
+        <Icon name="copy" />
+        <span data-copy-label>Copy</span>
+      </button>
+    </div>
+  ) : (
     <button type="button" class="button button-primary" data-copy={agentPrompt} data-copy-target={id} data-copy-idle="Copy agent prompt">
       <Icon name="copy" />
       <span data-copy-label>Copy agent prompt</span>
     </button>
-  </div>
-  <!-- Closed by default: the button is the action. The text stays one click
-       away because it authorizes an installer, and people should be able to
-       read what they are about to paste. -->
-  <details class="agent-prompt-details">
-    <summary>Read the prompt</summary>
-    <div class="agent-prompt-text" id={id}>
-      {agentPromptParagraphs.map((paragraph) => <p>{paragraph}</p>)}
-    </div>
-  </details>
+  )}
+  <p class="agent-prompt-text" id={id} hidden>{agentPrompt}</p>
 </div>

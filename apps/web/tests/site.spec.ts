@@ -34,20 +34,9 @@ test('homepage leads with the agent prompt, keeps the manual path, and has a key
   await expect(start.getByRole('tab', { name: 'Agent' })).toHaveAttribute('aria-selected', 'true');
   const hero = page.locator('.hero');
   await expect(hero.getByRole('button', { name: 'Copy agent prompt' })).toBeVisible();
-  await expect(hero.getByText('Paste this into Claude Code, Codex, or another coding agent with terminal access.')).toBeVisible();
   await expect(hero.getByRole('button', { name: 'Copy install command' })).toBeHidden();
-  await expect(hero.getByRole('link', { name: /What your agent checks/ })).toHaveAttribute('href', '/docs/getting-started/agent-onboarding/');
-  // Plain English, not a shell command.
-  await expect(hero.locator('.agent-prompt .prompt')).toHaveCount(0);
-  // The button is the action; the text is folded away until asked for.
-  const promptText = hero.locator('.agent-prompt-text');
-  await expect(promptText).toBeHidden();
-  await hero.getByText('Read the prompt').focus();
-  await page.keyboard.press('Enter');
-  await expect(promptText).toBeVisible();
-  await expect(promptText).toContainText('I authorize the official user-local installer');
-  await page.keyboard.press('Enter');
-  await expect(promptText).toBeHidden();
+  // Just the button: the text appears only when the clipboard is unavailable.
+  await expect(hero.locator('.agent-prompt-text')).toBeHidden();
 
   await start.getByRole('tab', { name: 'Agent' }).focus();
   await page.keyboard.press('ArrowRight');
@@ -113,13 +102,13 @@ test('the agent prompt is copied exactly, from the keyboard, and the copy is ann
     await page.keyboard.press('Enter');
     await expect(button).toContainText('Copied');
     await expect(page.getByRole('status')).toHaveText('Copied to the clipboard.');
-    await expect(button).toContainText('Copy agent prompt');
+    await expect(button).not.toContainText('Copied');
   }
   const copied = await page.evaluate(() => (window as unknown as { __copied: string[] }).__copied);
-  // Byte for byte the canonical prompt: paragraphs, and no line breaks inside one.
+  // Byte for byte the canonical prompt: one line that points at a file.
   expect(copied).toEqual([agentPrompt, agentPrompt]);
-  expect(agentPrompt.split('\n\n')).toHaveLength(3);
-  expect(agentPrompt.split('\n\n').every((paragraph) => !paragraph.includes('\n'))).toBeTruthy();
+  expect(agentPrompt).not.toContain('\n');
+  expect(agentPrompt).toMatch(/^Read and follow https:\/\/labcoat\.sh\/agent-onboarding\/SKILL\.md /);
 });
 
 test('the agent prompt is selected in full when the clipboard is unavailable', async ({ page }) => {
@@ -130,24 +119,26 @@ test('the agent prompt is selected in full when the clipboard is unavailable', a
   const button = page.locator('.hero .agent-prompt button');
   await button.click();
   await expect(button).toContainText('Selected');
-  // Selecting needs the text on screen, so the prompt unfolds.
   await expect(page.locator('.hero .agent-prompt-text')).toBeVisible();
   await expect(page.getByRole('status')).toContainText('The text is selected');
   const selected = await page.evaluate(() => window.getSelection()?.toString() ?? '');
   expect(normalize(selected)).toBe(normalize(agentPrompt));
 });
 
-test('the agent prompt wraps inside its card at every width', async ({ page }) => {
+test('the agent prompt wraps inside the page when the clipboard is unavailable', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('denied')) } });
+  });
   await page.goto('/');
   for (const region of ['.hero', '.closing']) {
-    await page.locator(`${region} .agent-prompt-details summary`).click();
+    await page.locator(`${region} .agent-prompt button`).click();
     const text = page.locator(`${region} .agent-prompt-text`);
     await expect(text).toBeVisible();
     const overflow = await text.evaluate((element) => element.scrollWidth - element.clientWidth);
     expect(overflow, region).toBeLessThanOrEqual(1);
-    const card = await page.locator(`${region} .agent-prompt`).boundingBox();
+    const box = await text.boundingBox();
     const viewport = page.viewportSize();
-    expect(card && viewport && card.x >= 0 && card.x + card.width <= viewport.width, region).toBeTruthy();
+    expect(box && viewport && box.x >= 0 && box.x + box.width <= viewport.width, region).toBeTruthy();
   }
 });
 
@@ -163,7 +154,7 @@ test('the manual install command can be copied, or is selected when the clipboar
   expect(await page.evaluate(() => window.getSelection()?.toString())).toBe('curl -fsSL https://labcoat.sh/install | sh');
 });
 
-test('the agent guide and its plain-text forms serve the same prompt the homepage copies', async ({ page, request }) => {
+test('the prompt points agents at the onboarding skill, which is the agent guide as Markdown', async ({ page, request }) => {
   const served = await (await request.get('/agent-prompt.txt')).text();
   expect(served.trim()).toBe(agentPrompt);
 
@@ -171,20 +162,45 @@ test('the agent guide and its plain-text forms serve the same prompt the homepag
   await expect(page.getByRole('heading', { level: 1, name: 'Start with an agent' })).toBeVisible();
   // In the sidebar's Start here group (a drawer on small screens).
   await expect(page.locator('nav.sidebar a[href="/docs/getting-started/agent-onboarding/"]')).toHaveCount(1);
+  // People read the same prompt there that the homepage copies.
+  expect(normalize(await page.locator('main pre').first().innerText())).toBe(agentPrompt);
 
-  // The prompt sends agents to the plain-text page: fetched with curl, the
+  // The prompt names one file, served as Markdown: fetched with curl, the
   // HTML page is mostly navigation markup.
-  const preflight = agentPrompt.match(/https:\/\/labcoat\.sh(\/\S+) for preflight/)?.[1];
-  expect(preflight).toBe('/docs/getting-started/agent-onboarding.md.txt');
-  const raw = await (await request.get('/docs/getting-started/agent-onboarding.md.txt')).text();
-  expect(raw).not.toContain('<html');
-  // The preflight stops at init and hands over to the project's own files.
-  expect(raw).toContain('labcoat init');
-  expect(raw).toContain('AGENTS.md');
-  expect(raw).not.toContain('labcoat deploy');
+  const file = agentPrompt.match(/https:\/\/labcoat\.sh(\/\S+)/)?.[1];
+  expect(file).toBe('/agent-onboarding/SKILL.md');
+  const response = await request.get(file!);
+  expect(response.headers()['content-type']).toContain('text/markdown');
+  const skill = await response.text();
+  expect(skill).not.toContain('<html');
+  expect(skill).toMatch(/^---\nname: labcoat-onboarding\ndescription: /);
+  // Links work for an agent that fetched the file on its own.
+  expect(skill).not.toMatch(/\]\(\/(?!\/)/);
+  // Every step and the report, in order.
+  const headings = [...skill.matchAll(/^## (.+)$/gm)].map((match) => match[1]);
+  expect(headings).toEqual([
+    'How to use this procedure',
+    '1. Platform',
+    '2. Install the CLI',
+    '3. Prerequisites',
+    '4. Local network settings',
+    '5. Create the project',
+    '6. Run the Counter starter',
+    '7. Report',
+  ]);
+  // After init, commands come from the project's own files, which match the
+  // installed release.
+  expect(skill).toContain('labcoat init');
+  expect(skill).toContain('AGENTS.md');
+  expect(skill).not.toContain('labcoat deploy');
+  expect(skill).toContain('decoded.uint');
+
+  // Prompts handed out before the skill existed still reach the procedure.
+  const legacy = await (await request.get('/docs/getting-started/agent-onboarding.md.txt')).text();
+  expect(legacy).toContain('## 2. Install the CLI');
 
   for (const route of ['/llms.txt', '/skill.md']) {
-    expect(await (await request.get(route)).text(), route).toContain('/docs/getting-started/agent-onboarding.md.txt');
+    expect(await (await request.get(route)).text(), route).toContain('https://labcoat.sh/agent-onboarding/SKILL.md');
   }
 });
 
@@ -221,7 +237,7 @@ test('documentation and agent surfaces are published', async ({ page, request })
   await expect(docsLogos.nth(0)).toBeHidden();
   await expect(docsLogos.nth(1)).toBeVisible();
 
-  for (const route of ['/llms.txt', '/llms-full.txt', '/agent-prompt.txt', '/docs/getting-started/agent-onboarding.md.txt', '/docs/index.md.txt', '/docs/labcoat-network/', '/docs/reference/stability/', '/reference/cli.json', '/skill.md', '/install', '/og.svg', '/og.png']) {
+  for (const route of ['/llms.txt', '/llms-full.txt', '/agent-prompt.txt', '/agent-onboarding/SKILL.md', '/docs/getting-started/agent-onboarding.md.txt', '/docs/index.md.txt', '/docs/labcoat-network/', '/docs/reference/stability/', '/reference/cli.json', '/skill.md', '/install', '/og.svg', '/og.png']) {
     const response = await request.get(route);
     expect(response.ok(), route).toBeTruthy();
   }
