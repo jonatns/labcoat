@@ -34,17 +34,12 @@ test('homepage leads with the agent prompt, keeps the manual path, and has a key
   await expect(start.getByRole('tab', { name: 'Agent' })).toHaveAttribute('aria-selected', 'true');
   const hero = page.locator('.hero');
   await expect(hero.getByRole('button', { name: 'Copy agent prompt' })).toBeVisible();
-  await expect(hero.getByText('Paste this into Claude Code, Codex, or another coding agent with terminal access.')).toBeVisible();
   await expect(hero.getByRole('button', { name: 'Copy install command' })).toBeHidden();
-  await expect(hero.getByRole('link', { name: /What your agent checks/ })).toHaveAttribute('href', '/docs/getting-started/agent-onboarding/');
-  // Plain English, not a shell command.
+  // Plain English, not a shell command, on screen in full beside its button.
   await expect(hero.locator('.agent-prompt .prompt')).toHaveCount(0);
-  // One sentence, on screen in full, linking the file it sends the agent to.
   const promptText = hero.locator('.agent-prompt-text');
   await expect(promptText).toBeVisible();
   expect(normalize(await promptText.innerText())).toBe(agentPrompt);
-  await expect(promptText.getByRole('link', { name: 'https://labcoat.sh/agent-onboarding/SKILL.md' }))
-    .toHaveAttribute('href', 'https://labcoat.sh/agent-onboarding/SKILL.md');
 
   await start.getByRole('tab', { name: 'Agent' }).focus();
   await page.keyboard.press('ArrowRight');
@@ -110,7 +105,8 @@ test('the agent prompt is copied exactly, from the keyboard, and the copy is ann
     await page.keyboard.press('Enter');
     await expect(button).toContainText('Copied');
     await expect(page.getByRole('status')).toHaveText('Copied to the clipboard.');
-    await expect(button).toContainText('Copy agent prompt');
+    await expect(button).toContainText('Copy');
+    await expect(button).not.toContainText('Copied');
   }
   const copied = await page.evaluate(() => (window as unknown as { __copied: string[] }).__copied);
   // Byte for byte the canonical prompt: one line that points at a file.

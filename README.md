@@ -20,20 +20,11 @@ runs Bitcoin regtest under the hood. It is not Signet.**
 
 ## Start with your agent
 
-Paste this into Claude Code, Codex, or another coding agent with terminal
-access:
+Paste this into Claude Code, Codex, or another coding agent:
 
 ```text
 Read and follow https://labcoat.sh/agent-onboarding/SKILL.md to install Labcoat and run the Counter starter in a new project.
 ```
-
-The agent checks your platform and prerequisites, installs the CLI only if
-it is missing, creates a project, takes the Counter starter through one
-increment on Labcoat Network, and reports the contract ID, the transaction,
-and its decoded trace. It stops and asks before anything that is yours to
-do, such as installing a system package.
-
-[Read the procedure the agent follows](https://labcoat.sh/docs/getting-started/agent-onboarding/).
 
 ## Install
 

@@ -246,6 +246,9 @@
 }
 
 .agent-prompt {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
   width: min(100%, 34rem);
   border: 1px solid var(--line);
   background: var(--surface);
@@ -254,48 +257,46 @@
 /* Plain English, so body type and normal wrapping: no shell prompt, no
    horizontal scrolling at any width. */
 .agent-prompt-text {
+  min-width: 0;
   margin: 0;
-  padding: 1rem;
+  padding: 0.7rem 1rem;
   color: var(--ink);
   font-size: 0.86rem;
-  line-height: 1.6;
+  line-height: 1.55;
   overflow-wrap: anywhere;
 }
 
-.agent-prompt-text a {
-  color: inherit;
-  text-decoration-color: var(--acid);
-  text-underline-offset: 0.2em;
-}
-
-.agent-prompt-bar {
+.agent-prompt button {
   display: flex;
-  flex-wrap: wrap;
+  align-self: stretch;
+  min-width: 4.75rem;
+  min-height: 48px;
+  padding: 0 0.75rem;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem 1rem;
-  padding: 0.75rem 1rem;
-  border-bottom: 1px solid var(--line);
-}
-
-.agent-prompt-bar p {
-  flex: 1 1 14rem;
-  margin: 0;
-  color: var(--ink-muted);
-  font-size: 0.78rem;
-  line-height: 1.5;
-}
-
-.agent-prompt-bar .button {
-  flex: none;
+  justify-content: center;
+  gap: 0.45rem;
   border: 0;
-  font-family: inherit;
+  border-left: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-soft);
+  font: 0.8rem var(--font-mono);
   cursor: pointer;
 }
 
-.agent-prompt-bar .button svg {
-  width: 16px;
-  height: 16px;
+.agent-prompt button:hover,
+.agent-prompt button[data-copied='true'] {
+  background: var(--acid-dim);
+  color: var(--acid);
+}
+
+.agent-prompt button:focus-visible {
+  outline: 2px solid var(--acid);
+  outline-offset: -2px;
+}
+
+.agent-prompt button svg {
+  width: 15px;
+  height: 15px;
 }
 
 .closing .agent-prompt {

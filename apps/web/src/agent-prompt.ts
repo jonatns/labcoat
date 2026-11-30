@@ -6,9 +6,3 @@
 import source from './agent-prompt.txt?raw';
 
 export const agentPrompt = source.trim();
-
-/** The prompt split around its URLs, so the page can link the file it names. */
-export const agentPromptParts = agentPrompt
-  .split(/(https:\/\/\S+[^\s.,;:])/)
-  .filter(Boolean)
-  .map((text) => ({ text, url: text.startsWith('https://') ? text : undefined }));
