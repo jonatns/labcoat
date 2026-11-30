@@ -35,11 +35,8 @@ test('homepage leads with the agent prompt, keeps the manual path, and has a key
   const hero = page.locator('.hero');
   await expect(hero.getByRole('button', { name: 'Copy agent prompt' })).toBeVisible();
   await expect(hero.getByRole('button', { name: 'Copy install command' })).toBeHidden();
-  // Plain English, not a shell command, on screen in full beside its button.
-  await expect(hero.locator('.agent-prompt .prompt')).toHaveCount(0);
-  const promptText = hero.locator('.agent-prompt-text');
-  await expect(promptText).toBeVisible();
-  expect(normalize(await promptText.innerText())).toBe(agentPrompt);
+  // Just the button: the text appears only when the clipboard is unavailable.
+  await expect(hero.locator('.agent-prompt-text')).toBeHidden();
 
   await start.getByRole('tab', { name: 'Agent' }).focus();
   await page.keyboard.press('ArrowRight');
@@ -105,8 +102,7 @@ test('the agent prompt is copied exactly, from the keyboard, and the copy is ann
     await page.keyboard.press('Enter');
     await expect(button).toContainText('Copied');
     await expect(page.getByRole('status')).toHaveText('Copied to the clipboard.');
-    await expect(button).toContainText('Copy');
-    await expect(button).not.toContainText('Copied');
+    await expect(button).toContainText('Copy agent prompt');
   }
   const copied = await page.evaluate(() => (window as unknown as { __copied: string[] }).__copied);
   // Byte for byte the canonical prompt: one line that points at a file.
@@ -123,21 +119,26 @@ test('the agent prompt is selected in full when the clipboard is unavailable', a
   const button = page.locator('.hero .agent-prompt button');
   await button.click();
   await expect(button).toContainText('Selected');
+  await expect(page.locator('.hero .agent-prompt-text')).toBeVisible();
   await expect(page.getByRole('status')).toContainText('The text is selected');
   const selected = await page.evaluate(() => window.getSelection()?.toString() ?? '');
   expect(normalize(selected)).toBe(normalize(agentPrompt));
 });
 
-test('the agent prompt wraps inside its card at every width', async ({ page }) => {
+test('the agent prompt wraps inside the page when the clipboard is unavailable', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('denied')) } });
+  });
   await page.goto('/');
   for (const region of ['.hero', '.closing']) {
+    await page.locator(`${region} .agent-prompt button`).click();
     const text = page.locator(`${region} .agent-prompt-text`);
     await expect(text).toBeVisible();
     const overflow = await text.evaluate((element) => element.scrollWidth - element.clientWidth);
     expect(overflow, region).toBeLessThanOrEqual(1);
-    const card = await page.locator(`${region} .agent-prompt`).boundingBox();
+    const box = await text.boundingBox();
     const viewport = page.viewportSize();
-    expect(card && viewport && card.x >= 0 && card.x + card.width <= viewport.width, region).toBeTruthy();
+    expect(box && viewport && box.x >= 0 && box.x + box.width <= viewport.width, region).toBeTruthy();
   }
 });
 

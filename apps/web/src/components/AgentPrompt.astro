@@ -3,7 +3,7 @@ import Icon from './Icon.astro';
 import { agentPrompt } from '@/agent-prompt';
 
 interface Props {
-  /** Unique per page: the copy button selects this element as a fallback. */
+  /** Unique per page: shown and selected when the clipboard is unavailable. */
   id: string;
 }
 
@@ -11,9 +11,9 @@ const { id } = Astro.props;
 ---
 
 <div class="agent-prompt">
-  <p class="agent-prompt-text" id={id}>{agentPrompt}</p>
-  <button type="button" data-copy={agentPrompt} data-copy-target={id} aria-label="Copy agent prompt">
+  <button type="button" class="button button-primary" data-copy={agentPrompt} data-copy-target={id} data-copy-idle="Copy agent prompt">
     <Icon name="copy" />
-    <span data-copy-label>Copy</span>
+    <span data-copy-label>Copy agent prompt</span>
   </button>
+  <p class="agent-prompt-text" id={id} hidden>{agentPrompt}</p>
 </div>

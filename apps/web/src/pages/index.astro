@@ -243,7 +243,10 @@ d.<span class="k">contract</span>(<span class="s">"market"</span>, <span class="
             const target = button.dataset.copyTarget
               ? document.getElementById(button.dataset.copyTarget)
               : button.parentElement?.querySelector('code');
-            if (target) window.getSelection()?.selectAllChildren(target);
+            if (target) {
+              target.hidden = false;
+              window.getSelection()?.selectAllChildren(target);
+            }
             say('Selected', 'The clipboard is unavailable. The text is selected; copy it with your keyboard.');
           }
           window.setTimeout(reset, 1800);
