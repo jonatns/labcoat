@@ -7,6 +7,7 @@
         "arguments": [
           {
             "description": "Project name (prompted for when omitted in an interactive terminal)",
+            "flag": "<NAME>",
             "id": "name",
             "possibleValues": [],
             "required": false
@@ -22,12 +23,14 @@
         "arguments": [
           {
             "description": "Contract package name in kebab-case",
+            "flag": "<NAME>",
             "id": "name",
             "possibleValues": [],
             "required": true
           },
           {
             "description": "Vendor a standard upgradeable contract instead of a minimal one: auth-token, upgradeable, upgradeable-beacon, or beacon-proxy",
+            "flag": "--template <TEMPLATE>",
             "id": "template",
             "possibleValues": [],
             "required": false
@@ -43,11 +46,9 @@
         "arguments": [
           {
             "description": "Show the pins that would change without writing anything",
+            "flag": "--dry-run",
             "id": "dry_run",
-            "possibleValues": [
-              "true",
-              "false"
-            ],
+            "possibleValues": [],
             "required": false
           }
         ],
@@ -61,26 +62,23 @@
         "arguments": [
           {
             "description": "Optional Cargo contract package whose host test should run (with --e2e: a test-name filter instead)",
+            "flag": "<PACKAGE>",
             "id": "package",
             "possibleValues": [],
             "required": false
           },
           {
             "description": "Run tests/e2e.rs on the project's own e2e network, apart from the one `labcoat up` starts: start it on a fresh chain, run the deploy.rs deployment, execute the ignored e2e tests, and stop it",
+            "flag": "--e2e",
             "id": "e2e",
-            "possibleValues": [
-              "true",
-              "false"
-            ],
+            "possibleValues": [],
             "required": false
           },
           {
             "description": "With --e2e: keep the chain the previous e2e run left instead of starting a fresh one",
+            "flag": "--no-reset",
             "id": "no_reset",
-            "possibleValues": [
-              "true",
-              "false"
-            ],
+            "possibleValues": [],
             "required": false
           }
         ],
@@ -94,20 +92,16 @@
         "arguments": [
           {
             "description": "Skip runtime bundle verification and download",
+            "flag": "--no-download",
             "id": "no_download",
-            "possibleValues": [
-              "true",
-              "false"
-            ],
+            "possibleValues": [],
             "required": false
           },
           {
             "description": "CI mode: wait (bounded) for full readiness, then print one JSON envelope with the endpoint manifest, including the dev signer; exits non-zero unless the network and its funded wallet are ready",
+            "flag": "--ci",
             "id": "ci",
-            "possibleValues": [
-              "true",
-              "false"
-            ],
+            "possibleValues": [],
             "required": false
           }
         ],
@@ -136,13 +130,16 @@
       {
         "arguments": [
           {
+            "defaultValue": "1",
             "description": "Number of blocks",
+            "flag": "<COUNT>",
             "id": "count",
             "possibleValues": [],
             "required": false
           },
           {
             "description": "Address to mine to (defaults to the dev address)",
+            "flag": "--address <ADDRESS>",
             "id": "address",
             "possibleValues": [],
             "required": false
@@ -158,12 +155,15 @@
         "arguments": [
           {
             "description": "",
+            "flag": "<ADDRESS>",
             "id": "address",
             "possibleValues": [],
             "required": true
           },
           {
+            "defaultValue": "1",
             "description": "Amount in BTC",
+            "flag": "<AMOUNT>",
             "id": "amount",
             "possibleValues": [],
             "required": false
@@ -179,6 +179,7 @@
         "arguments": [
           {
             "description": "Filter to one service (node)",
+            "flag": "--service <SERVICE>",
             "id": "service",
             "possibleValues": [
               "node"
@@ -186,7 +187,9 @@
             "required": false
           },
           {
+            "defaultValue": "200",
             "description": "Max entries",
+            "flag": "--limit <LIMIT>",
             "id": "limit",
             "possibleValues": [],
             "required": false
@@ -202,11 +205,9 @@
         "arguments": [
           {
             "description": "Skip the confirmation prompt (the global --yes also skips it)",
+            "flag": "-y",
             "id": "yes",
-            "possibleValues": [
-              "true",
-              "false"
-            ],
+            "possibleValues": [],
             "required": false
           }
         ],
@@ -220,17 +221,16 @@
         "arguments": [
           {
             "description": "",
+            "flag": "<NAME>",
             "id": "name",
             "possibleValues": [],
             "required": false
           },
           {
             "description": "List existing snapshots",
+            "flag": "--list",
             "id": "list",
-            "possibleValues": [
-              "true",
-              "false"
-            ],
+            "possibleValues": [],
             "required": false
           }
         ],
@@ -244,6 +244,7 @@
         "arguments": [
           {
             "description": "",
+            "flag": "<NAME>",
             "id": "name",
             "possibleValues": [],
             "required": true
@@ -259,11 +260,9 @@
         "arguments": [
           {
             "description": "",
+            "flag": "--download",
             "id": "download",
-            "possibleValues": [
-              "true",
-              "false"
-            ],
+            "possibleValues": [],
             "required": false
           }
         ],
@@ -283,20 +282,16 @@
             "arguments": [
               {
                 "description": "Read the mnemonic from stdin (one line)",
+                "flag": "--mnemonic-stdin",
                 "id": "mnemonic_stdin",
-                "possibleValues": [
-                  "true",
-                  "false"
-                ],
+                "possibleValues": [],
                 "required": false
               },
               {
                 "description": "Include a freshly generated mnemonic in machine-readable output (--json / MCP). Interactive terminal output always shows it — that is the one chance to write it down",
+                "flag": "--show-mnemonic",
                 "id": "show_mnemonic",
-                "possibleValues": [
-                  "true",
-                  "false"
-                ],
+                "possibleValues": [],
                 "required": false
               }
             ],
@@ -309,7 +304,9 @@
           {
             "arguments": [
               {
+                "defaultValue": "1",
                 "description": "",
+                "flag": "--count <COUNT>",
                 "id": "count",
                 "possibleValues": [],
                 "required": false
@@ -333,12 +330,14 @@
             "arguments": [
               {
                 "description": "Unsigned PSBT file (base64 or hex)",
+                "flag": "--in <INPUT>",
                 "id": "input",
                 "possibleValues": [],
                 "required": true
               },
               {
                 "description": "Output path (defaults to `<in stem>.signed.psbt`)",
+                "flag": "--out <OUTPUT>",
                 "id": "output",
                 "possibleValues": [],
                 "required": false
@@ -354,12 +353,14 @@
             "arguments": [
               {
                 "description": "",
+                "flag": "--address <ADDRESS>",
                 "id": "address",
                 "possibleValues": [],
                 "required": true
               },
               {
                 "description": "Exactly 32 bytes as lowercase or uppercase hexadecimal",
+                "flag": "--digest <DIGEST>",
                 "id": "digest",
                 "possibleValues": [],
                 "required": true
@@ -378,12 +379,14 @@
         "arguments": [
           {
             "description": "Optional Cargo package name (omitting it builds every contract)",
+            "flag": "<PACKAGE>",
             "id": "package",
             "possibleValues": [],
             "required": false
           },
           {
             "description": "Output directory, relative to the working directory [default: build in the project root]",
+            "flag": "--out-dir <OUT_DIR>",
             "id": "out_dir",
             "possibleValues": [],
             "required": false
@@ -405,12 +408,14 @@
             "arguments": [
               {
                 "description": "Contract name from labcoat.lock, or a raw block:tx id",
+                "flag": "<CONTRACT>",
                 "id": "contract",
                 "possibleValues": [],
                 "required": true
               },
               {
                 "description": "Write the exact ABI bytes to a file",
+                "flag": "--out <OUT>",
                 "id": "out",
                 "possibleValues": [],
                 "required": false
@@ -426,12 +431,14 @@
             "arguments": [
               {
                 "description": "Contract name from labcoat.lock, or a raw block:tx id",
+                "flag": "<CONTRACT>",
                 "id": "contract",
                 "possibleValues": [],
                 "required": true
               },
               {
                 "description": "Local Cargo contract package (required for raw ids or renamed deployments)",
+                "flag": "--package <PACKAGE>",
                 "id": "package",
                 "possibleValues": [],
                 "required": false
@@ -450,6 +457,7 @@
         "arguments": [
           {
             "description": "Run a step that already ran again: a contract deploys a new instance, a call executes again (repeatable)",
+            "flag": "--replace <STEP>",
             "id": "replace",
             "possibleValues": [],
             "required": false
@@ -465,75 +473,84 @@
         "arguments": [
           {
             "description": "Step name from deploy.rs (every pending step when omitted)",
+            "flag": "<STEP>",
             "id": "step",
             "possibleValues": [],
             "required": false
           },
           {
             "description": "Show what would happen without signing or broadcasting",
+            "flag": "--dry-run",
             "id": "dry_run",
-            "possibleValues": [
-              "true",
-              "false"
-            ],
+            "possibleValues": [],
             "required": false
           },
           {
             "description": "Run a step that already ran again: a contract deploys a new instance, a call executes again (repeatable; runs the whole deployment, so it takes no step name)",
+            "flag": "--replace <STEP>",
             "id": "replace",
             "possibleValues": [],
             "required": false
           },
           {
             "description": "Deploy this raw .wasm artifact outside deploy.rs instead of a step; it is recorded in labcoat.lock only",
+            "flag": "--wasm <WASM>",
             "id": "wasm",
             "possibleValues": [],
             "required": false
           },
           {
             "description": "Contract name for --wasm deployments (defaults to file stem)",
+            "flag": "--name <NAME>",
             "id": "name",
             "possibleValues": [],
             "required": false
           },
           {
             "description": "Constructor args for --wasm deployments, one per ABI constructor parameter (raw u128 / 0x-hex cellpack values when the artifact exposes no ABI constructor)",
+            "flag": "--args <ARGS>",
             "id": "args",
             "possibleValues": [],
             "required": false
           },
           {
             "description": "Deploy a --wasm artifact to reserved number N (cellpack target [3,N]) instead of the next free id ([1,0])",
+            "flag": "--reserve <RESERVE>",
             "id": "reserve",
             "possibleValues": [],
             "required": false
           },
           {
             "description": "Extra transaction inputs: comma-separated alkanes `block:tx:amount` (amount 0 means all) or bitcoin `B:sats`",
+            "flag": "--inputs <INPUTS>",
             "id": "inputs",
             "possibleValues": [],
             "required": false
           },
           {
             "description": "Recipient address for the protostone outputs (defaults to the wallet's primary address)",
+            "flag": "--to <TO>",
             "id": "to",
             "possibleValues": [],
             "required": false
           },
           {
             "description": "Protostone pointer target: vN (physical output) or pN (protostone)",
+            "flag": "--pointer <POINTER>",
             "id": "pointer",
             "possibleValues": [],
             "required": false
           },
           {
             "description": "Protostone refund target (defaults to the pointer target)",
+            "flag": "--refund <REFUND>",
             "id": "refund",
             "possibleValues": [],
             "required": false
           },
           {
             "description": "Edict `block:tx:amount:target` appended to the protostone (repeatable)",
+            "flag": "--edict <EDICTS>",
             "id": "edicts",
             "possibleValues": [],
             "required": false
@@ -549,18 +566,21 @@
         "arguments": [
           {
             "description": "Contract step name from deploy.rs",
+            "flag": "<NAME>",
             "id": "name",
             "possibleValues": [],
             "required": true
           },
           {
             "description": "The deployed contract's block:tx id",
+            "flag": "<ID>",
             "id": "id",
             "possibleValues": [],
             "required": true
           },
           {
             "description": "Deployment or reveal transaction ID, used to recover auth tokens and other created IDs",
+            "flag": "--txid <TXID>",
             "id": "txid",
             "possibleValues": [],
             "required": false
@@ -576,71 +596,79 @@
         "arguments": [
           {
             "description": "Contract: labcoat.lock name or block:tx alkanes id",
+            "flag": "<CONTRACT>",
             "id": "contract",
             "possibleValues": [],
             "required": true
           },
           {
             "description": "Exact ABI method name or decimal opcode",
+            "flag": "<SELECTOR>",
             "id": "selector",
             "possibleValues": [],
             "required": true
           },
           {
             "description": "One typed value per ABI parameter, or raw cellpack args for numeric opcodes",
+            "flag": "<ARGS>",
             "id": "args",
             "possibleValues": [],
             "required": false
           },
           {
             "description": "Extra transaction inputs: comma-separated alkanes `block:tx:amount` (amount 0 means all) or bitcoin `B:sats`",
+            "flag": "--inputs <INPUTS>",
             "id": "inputs",
             "possibleValues": [],
             "required": false
           },
           {
             "description": "Recipient address for the protostone outputs (defaults to the wallet's primary address)",
+            "flag": "--to <TO>",
             "id": "to",
             "possibleValues": [],
             "required": false
           },
           {
             "description": "Protostone pointer target: vN (physical output) or pN (protostone)",
+            "flag": "--pointer <POINTER>",
             "id": "pointer",
             "possibleValues": [],
             "required": false
           },
           {
             "description": "Protostone refund target (defaults to the pointer target)",
+            "flag": "--refund <REFUND>",
             "id": "refund",
             "possibleValues": [],
             "required": false
           },
           {
             "description": "Edict `block:tx:amount:target` appended to the protostone (repeatable)",
+            "flag": "--edict <EDICTS>",
             "id": "edicts",
             "possibleValues": [],
             "required": false
           },
           {
             "description": "Add an output paying SATS of bitcoin to ADDRESS in the same transaction (repeatable). Payment outputs follow the outputs --pointer, --refund, and edicts address: the first is v1 unless one of those names a higher output",
+            "flag": "--pay <ADDRESS:SATS>",
             "id": "pay",
             "possibleValues": [],
             "required": false
           },
           {
             "description": "Resolve the method name against this contract's ABI instead (labcoat.lock name or block:tx id) — for a call through a proxy, name the implementation",
+            "flag": "--abi <CONTRACT>",
             "id": "abi",
             "possibleValues": [],
             "required": false
           },
           {
             "description": "Validate inputs and show what would happen without broadcasting",
+            "flag": "--dry-run",
             "id": "dry_run",
-            "possibleValues": [
-              "true",
-              "false"
-            ],
+            "possibleValues": [],
             "required": false
           }
         ],
@@ -654,30 +682,35 @@
         "arguments": [
           {
             "description": "Asset sold by the seller: labcoat.lock name or block:tx id",
+            "flag": "<OFFERED>",
             "id": "offered",
             "possibleValues": [],
             "required": true
           },
           {
             "description": "Complete offered quantity delivered to the buyer",
+            "flag": "<OFFERED_AMOUNT>",
             "id": "offered_amount",
             "possibleValues": [],
             "required": true
           },
           {
             "description": "Asset paid by the buyer: labcoat.lock name or block:tx id",
+            "flag": "<PAYMENT>",
             "id": "payment",
             "possibleValues": [],
             "required": true
           },
           {
             "description": "Complete payment quantity delivered to the seller",
+            "flag": "<PAYMENT_AMOUNT>",
             "id": "payment_amount",
             "possibleValues": [],
             "required": true
           },
           {
             "description": "Seller keystore; --wallet-file is the buyer keystore",
+            "flag": "--seller-wallet-file <SELLER_WALLET_FILE>",
             "id": "seller_wallet_file",
             "possibleValues": [],
             "required": true
@@ -693,54 +726,63 @@
         "arguments": [
           {
             "description": "Asset sold by the seller: labcoat.lock name or block:tx id",
+            "flag": "<OFFERED>",
             "id": "offered",
             "possibleValues": [],
             "required": false
           },
           {
             "description": "Complete offered quantity delivered to the buyer",
+            "flag": "<OFFERED_AMOUNT>",
             "id": "offered_amount",
             "possibleValues": [],
             "required": false
           },
           {
             "description": "Asset paid by the buyer: labcoat.lock name or block:tx id",
+            "flag": "<PAYMENT>",
             "id": "payment",
             "possibleValues": [],
             "required": false
           },
           {
             "description": "Complete payment quantity delivered to the seller",
+            "flag": "<PAYMENT_AMOUNT>",
             "id": "payment_amount",
             "possibleValues": [],
             "required": false
           },
           {
             "description": "Exchange request file (version 1 JSON, e.g. from a generated web client); replaces the positional assets and address options",
+            "flag": "--request <REQUEST>",
             "id": "request",
             "possibleValues": [],
             "required": false
           },
           {
             "description": "",
+            "flag": "--seller-address <SELLER_ADDRESS>",
             "id": "seller_address",
             "possibleValues": [],
             "required": false
           },
           {
             "description": "",
+            "flag": "--buyer-address <BUYER_ADDRESS>",
             "id": "buyer_address",
             "possibleValues": [],
             "required": false
           },
           {
             "description": "",
+            "flag": "--plan-out <PLAN_OUT>",
             "id": "plan_out",
             "possibleValues": [],
             "required": true
           },
           {
             "description": "",
+            "flag": "--psbt-out <PSBT_OUT>",
             "id": "psbt_out",
             "possibleValues": [],
             "required": true
@@ -756,29 +798,30 @@
         "arguments": [
           {
             "description": "",
+            "flag": "--plan <PLAN>",
             "id": "plan",
             "possibleValues": [],
             "required": true
           },
           {
             "description": "",
+            "flag": "--psbt <PSBT>",
             "id": "psbt",
             "possibleValues": [],
             "required": true
           },
           {
             "description": "",
+            "flag": "--seller-wallet-file <SELLER_WALLET_FILE>",
             "id": "seller_wallet_file",
             "possibleValues": [],
             "required": true
           },
           {
             "description": "",
+            "flag": "--broadcast",
             "id": "broadcast",
-            "possibleValues": [
-              "true",
-              "false"
-            ],
+            "possibleValues": [],
             "required": false
           }
         ],
@@ -792,24 +835,28 @@
         "arguments": [
           {
             "description": "Contract: labcoat.lock name or block:tx alkanes id",
+            "flag": "<CONTRACT>",
             "id": "contract",
             "possibleValues": [],
             "required": true
           },
           {
             "description": "Exact ABI method name or decimal opcode",
+            "flag": "<SELECTOR>",
             "id": "selector",
             "possibleValues": [],
             "required": true
           },
           {
             "description": "One typed value per ABI parameter, or raw cellpack args for numeric opcodes",
+            "flag": "<ARGS>",
             "id": "args",
             "possibleValues": [],
             "required": false
           },
           {
             "description": "Resolve the method name against this contract's ABI instead (labcoat.lock name or block:tx id) — for a read through a proxy, name the implementation",
+            "flag": "--abi <CONTRACT>",
             "id": "abi",
             "possibleValues": [],
             "required": false
@@ -825,6 +872,7 @@
         "arguments": [
           {
             "description": "Bitcoin address to query",
+            "flag": "<ADDRESS>",
             "id": "address",
             "possibleValues": [],
             "required": true
@@ -840,17 +888,16 @@
         "arguments": [
           {
             "description": "",
+            "flag": "<TXID>",
             "id": "txid",
             "possibleValues": [],
             "required": true
           },
           {
             "description": "Poll until the trace is available",
+            "flag": "--wait",
             "id": "wait",
-            "possibleValues": [
-              "true",
-              "false"
-            ],
+            "possibleValues": [],
             "required": false
           }
         ],
@@ -870,18 +917,20 @@
             "arguments": [
               {
                 "description": "Output directory for the generated TypeScript module tree, relative to the working directory [default: generated/web in the project root]",
+                "flag": "--out-dir <OUT_DIR>",
                 "id": "out_dir",
                 "possibleValues": [],
                 "required": false
               },
               {
                 "description": "Directory containing <package>.abi.json build artifacts, relative to the working directory [default: build in the project root]",
+                "flag": "--build-dir <BUILD_DIR>",
                 "id": "build_dir",
                 "possibleValues": [],
                 "required": false
               }
             ],
-            "description": "Emit a self-contained TypeScript browser read client: network manifest, typed ABI descriptors, and a fetch-based client for indexed height, Alkanes balances, and ABI-typed simulate calls. Reads labcoat.lock and built ABIs only — no network access",
+            "description": "Emit a self-contained TypeScript web client: network manifest, typed ABI descriptors, fetch-based contract reads, wallet-signed writes, PSBT prepare/broadcast, and an exchange request builder. Reads labcoat.lock and built ABIs only — no network access",
             "name": "web",
             "path": "labcoat generate web",
             "subcommands": [],
@@ -925,17 +974,16 @@
             "arguments": [
               {
                 "description": "Resource address (\"contract.counter\") or bare contract name",
+                "flag": "<RESOURCE>",
                 "id": "resource",
                 "possibleValues": [],
                 "required": true
               },
               {
                 "description": "Include the full append-only instance history",
+                "flag": "--history",
                 "id": "history",
-                "possibleValues": [
-                  "true",
-                  "false"
-                ],
+                "possibleValues": [],
                 "required": false
               }
             ],
@@ -977,11 +1025,9 @@
         "arguments": [
           {
             "description": "Emit the full command reference + protocol cheatsheet as one LLM-ready markdown document",
+            "flag": "--llm",
             "id": "llm",
-            "possibleValues": [
-              "true",
-              "false"
-            ],
+            "possibleValues": [],
             "required": false
           }
         ],
@@ -1002,7 +1048,8 @@
     ],
     "configurationPrecedence": [
       "CLI flags",
-      "LABCOAT_* environment variables",
+      "environment variables",
+      ".env in the project root",
       "labcoat.toml",
       "defaults"
     ],
@@ -1041,9 +1088,24 @@
         "recovery": "set `LABCOAT_WALLET_PASSPHRASE`"
       },
       {
+        "code": "KEYSTORE_WEAK",
+        "meaning": "the keystore passphrase does not meet public-network safety requirements",
+        "recovery": "use a strong non-empty passphrase for signet, testnet, and mainnet keystores"
+      },
+      {
         "code": "WALLET_ERROR",
         "meaning": "wallet metadata, ownership, or signing failed",
         "recovery": "inspect the wallet, PSBT prevouts, and expected derivation path"
+      },
+      {
+        "code": "APPROVAL_REQUIRED",
+        "meaning": "a public-network write needs explicit signing approval and no interactive terminal is attached",
+        "recovery": "run interactively to review each transaction, or pass `--yes` in non-interactive automation"
+      },
+      {
+        "code": "APPROVAL_DECLINED",
+        "meaning": "signing approval was declined before broadcast",
+        "recovery": "no transaction was sent; re-run when ready to approve"
       },
       {
         "code": "SIGNER_UNSUPPORTED",
@@ -1059,6 +1121,11 @@
         "code": "SIGNER_MISMATCH",
         "meaning": "external signer output does not match the requested transaction",
         "recovery": "sign the exact PSBT without changing inputs or outputs"
+      },
+      {
+        "code": "EXCHANGE_REQUEST_INVALID",
+        "meaning": "the exchange request file is malformed or fails validation",
+        "recovery": "regenerate the request file with the application that produced it"
       },
       {
         "code": "EXCHANGE_PLAN_INVALID",
@@ -1149,6 +1216,11 @@
         "code": "COMPILE_FAILED",
         "meaning": "Rust or WebAssembly compilation failed",
         "recovery": "read stderr and run `labcoat doctor`"
+      },
+      {
+        "code": "TEST_FAILED",
+        "meaning": "host or e2e tests failed, or an e2e filter matched no test",
+        "recovery": "fix the failing tests or check the filter named in the output"
       },
       {
         "code": "TOOLCHAIN_MISSING",
@@ -1244,6 +1316,90 @@
         "code": "BINARY_CRASH",
         "meaning": "a Labcoat Network service exited",
         "recovery": "inspect `labcoat logs`"
+      }
+    ],
+    "globalOptions": [
+      {
+        "description": "Emit a machine-readable JSON envelope on stdout",
+        "flag": "--json",
+        "id": "json",
+        "possibleValues": [],
+        "required": false
+      },
+      {
+        "description": "Show raw data, artifact details, and complete traces in human output",
+        "flag": "-v, --verbose",
+        "id": "verbose",
+        "possibleValues": [],
+        "required": false
+      },
+      {
+        "defaultValue": "auto",
+        "description": "Terminal color policy",
+        "flag": "--color <COLOR>",
+        "id": "color",
+        "possibleValues": [
+          "auto",
+          "always",
+          "never"
+        ],
+        "required": false
+      },
+      {
+        "description": "Network: labcoat | regtest | signet | testnet | mainnet",
+        "flag": "--network <NETWORK>",
+        "id": "network",
+        "possibleValues": [],
+        "required": false
+      },
+      {
+        "description": "JSON-RPC endpoint, or `subfrost` (defaults to Labcoat Network locally and to Subfrost on signet and mainnet)",
+        "flag": "--rpc-url <RPC_URL>",
+        "id": "rpc_url",
+        "possibleValues": [],
+        "required": false
+      },
+      {
+        "description": "Wallet keystore path (defaults to one per network, outside the project)",
+        "flag": "--wallet-file <WALLET_FILE>",
+        "id": "wallet_file",
+        "possibleValues": [],
+        "required": false
+      },
+      {
+        "description": "Fee rate in sat/vB for state-changing operations",
+        "flag": "--fee-rate <FEE_RATE>",
+        "id": "fee_rate",
+        "possibleValues": [],
+        "required": false
+      },
+      {
+        "description": "Signing backend: keystore (default) or psbt-file:<dir> for external PSBT signing",
+        "flag": "--signer <SIGNER>",
+        "id": "signer",
+        "possibleValues": [],
+        "required": false
+      },
+      {
+        "description": "Durable-state environment (defaults to \"default\")",
+        "flag": "--environment <ENVIRONMENT>",
+        "id": "environment",
+        "possibleValues": [],
+        "required": false
+      },
+      {
+        "description": "Seconds `deploy`, `call`, and `trace --wait` wait for a transaction to confirm on a public network, where the next block is about ten minutes away [default: 1800]. When the time runs out, `deploy` and `call` report the transaction as sent and not yet confirmed and exit with code 3; nothing failed, and running `deploy` again waits for it and carries on. Labcoat Network mines a block for every transaction and ignores this",
+        "flag": "--confirm-timeout <SECONDS>",
+        "id": "confirm_timeout",
+        "possibleValues": [],
+        "required": false
+      },
+      {
+        "description": "Approve transaction signing without an interactive prompt (public networks; regtest targets always auto-approve)",
+        "flag": "--yes",
+        "id": "assume_yes",
+        "possibleValues": [],
+        "required": false
       }
     ],
     "install": "curl -fsSL https://labcoat.sh/install | sh",
@@ -1791,7 +1947,7 @@
         "name": "state_migrate"
       },
       {
-        "description": "Write a typed TypeScript browser read client from labcoat.lock and built ABIs (no network access).",
+        "description": "Write a typed TypeScript web client (reads, wallet-signed writes, PSBT prepare/broadcast, and exchange requests) from labcoat.lock and built ABIs (no network access).",
         "inputSchema": {
           "properties": {
             "buildDir": {

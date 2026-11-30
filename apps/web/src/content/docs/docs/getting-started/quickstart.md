@@ -16,8 +16,10 @@ rustup, LLVM Clang with a WebAssembly backend, and `protoc`. Check them with:
 labcoat doctor
 ```
 
-Until the first `labcoat up`, `runtime bundle` fails and `wallet` warns.
-Everything else should pass.
+Before your first `labcoat up`, `doctor` warns on `runtime bundle` and
+`wallet` because Labcoat downloads the indexer module and creates the built-in
+wallet when the network first boots. Your toolchain checks (`cargo`, `rustup`,
+`wasm C compiler`, and `protoc`) should all pass.
 
 ## Create and test a contract
 
@@ -28,21 +30,15 @@ labcoat test
 ```
 
 The first `labcoat test` installs the project's pinned Rust toolchain and
-builds every dependency, which can take several minutes. Later runs take
-seconds.
+compiles the `alkanes-rs` and `metashrew` dependencies from source, which can
+take 5–20 minutes depending on your machine. Subsequent test runs take
+seconds because Cargo caches those artifacts.
 
 Run `labcoat init` without a name to enter it interactively. Initialization
-always creates a new folder and refuses an existing destination.
-
-Every project starts with a fixed Counter contract. Add another minimal
-contract package and matching host test from anywhere inside the project:
-
-```bash
-labcoat new token
-```
-
-The generated project contains Rust contract sources, native integration tests,
-public configuration, deployment state, and agent instructions.
+always creates a new folder and refuses an existing destination. Every project
+starts with a fixed Counter contract, native integration tests, public
+configuration, deployment state, and agent instructions. Add more contract
+packages later with `labcoat new <name>`.
 
 ## Start the local chain
 

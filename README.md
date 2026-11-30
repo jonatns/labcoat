@@ -111,11 +111,13 @@ cargo clippy --workspace --locked -- -D warnings
 Repository layout:
 
 ```text
-crates/isomer-core/   managed Labcoat Network runtime
-crates/labcoat-core/  contract, wallet, deployment, and trace operations
-crates/labcoat-cli/   CLI, MCP server, templates, and runtime build inputs
-crates/labcoat-test/  native WebAssembly contract test harness
-apps/web/             website and user documentation
+crates/isomer-core/      managed Labcoat Network lifecycle
+crates/labcoat-runtime/  in-process regtest chain, validation, indexer host, JSON-RPC
+crates/labcoat-core/     contract, wallet, deployment, and trace operations
+crates/labcoat-deploy/   deploy.rs deployment script API
+crates/labcoat-cli/      CLI, MCP server, templates, and runtime build inputs
+crates/labcoat-test/     native WebAssembly contract test harness and e2e client
+apps/web/                website and user documentation
 ```
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) before making changes,

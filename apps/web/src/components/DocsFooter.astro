@@ -1,0 +1,121 @@
+---
+import Default from '@astrojs/starlight/components/Footer.astro';
+
+const id = Astro.locals.starlightRoute.id;
+const markdownHref =
+  id === 'docs'
+    ? '/docs/index.md.txt'
+    : id.startsWith('docs/')
+      ? `/${id}.md.txt`
+      : null;
+---
+
+{
+  markdownHref && (
+    <div class="docs-markdown-bar" data-pagefind-ignore>
+      <span class="docs-markdown-label">LLM / plain text</span>
+      <div class="docs-markdown-actions">
+        <a href={markdownHref}>View Markdown</a>
+        <button type="button" data-copy-markdown={markdownHref}>
+          Copy Markdown
+        </button>
+      </div>
+      <span class="visually-hidden" role="status" aria-live="polite" data-md-copy-status />
+    </div>
+  )
+}
+
+<Default><slot /></Default>
+
+<script>
+  const button = document.querySelector<HTMLButtonElement>('[data-copy-markdown]');
+  const status = document.querySelector<HTMLElement>('[data-md-copy-status]');
+  if (button) {
+    const idle = button.textContent ?? 'Copy Markdown';
+    button.addEventListener('click', async () => {
+      const href = button.dataset.copyMarkdown;
+      if (!href) return;
+      try {
+        const response = await fetch(href);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const text = await response.text();
+        await navigator.clipboard.writeText(text);
+        button.textContent = 'Copied';
+        if (status) status.textContent = 'Page Markdown copied to clipboard.';
+      } catch {
+        window.location.href = href;
+      }
+      window.setTimeout(() => {
+        button.textContent = idle;
+        if (status) status.textContent = '';
+      }, 1800);
+    });
+  }
+</script>
+
+<style>
+  @layer starlight.core {
+    .docs-markdown-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem 1rem;
+      margin-top: 2.5rem;
+      padding: 0.7rem 0.9rem;
+      border: 1px solid var(--line-soft);
+      background: var(--surface);
+      font-size: 0.8rem;
+    }
+
+    .docs-markdown-label {
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
+      font-size: var(--docs-label-size);
+      font-weight: 650;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    .docs-markdown-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .docs-markdown-actions a,
+    .docs-markdown-actions button {
+      margin: 0;
+      padding: 0.25rem 0.6rem;
+      border: 1px solid var(--line);
+      background: var(--ground);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      line-height: 1.4;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .docs-markdown-actions a:hover,
+    .docs-markdown-actions button:hover,
+    .docs-markdown-actions a:focus-visible,
+    .docs-markdown-actions button:focus-visible {
+      border-color: var(--acid);
+      color: var(--acid);
+    }
+
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+  }
+</style>

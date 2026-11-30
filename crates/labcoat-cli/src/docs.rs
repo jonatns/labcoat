@@ -26,9 +26,24 @@ const ERROR_CODES: &[(&str, &str, &str)] = &[
         "set `LABCOAT_WALLET_PASSPHRASE`",
     ),
     (
+        "KEYSTORE_WEAK",
+        "the keystore passphrase does not meet public-network safety requirements",
+        "use a strong non-empty passphrase for signet, testnet, and mainnet keystores",
+    ),
+    (
         "WALLET_ERROR",
         "wallet metadata, ownership, or signing failed",
         "inspect the wallet, PSBT prevouts, and expected derivation path",
+    ),
+    (
+        "APPROVAL_REQUIRED",
+        "a public-network write needs explicit signing approval and no interactive terminal is attached",
+        "run interactively to review each transaction, or pass `--yes` in non-interactive automation",
+    ),
+    (
+        "APPROVAL_DECLINED",
+        "signing approval was declined before broadcast",
+        "no transaction was sent; re-run when ready to approve",
     ),
     (
         "SIGNER_UNSUPPORTED",
@@ -44,6 +59,11 @@ const ERROR_CODES: &[(&str, &str, &str)] = &[
         "SIGNER_MISMATCH",
         "external signer output does not match the requested transaction",
         "sign the exact PSBT without changing inputs or outputs",
+    ),
+    (
+        "EXCHANGE_REQUEST_INVALID",
+        "the exchange request file is malformed or fails validation",
+        "regenerate the request file with the application that produced it",
     ),
     (
         "EXCHANGE_PLAN_INVALID",
@@ -134,6 +154,11 @@ const ERROR_CODES: &[(&str, &str, &str)] = &[
         "COMPILE_FAILED",
         "Rust or WebAssembly compilation failed",
         "read stderr and run `labcoat doctor`",
+    ),
+    (
+        "TEST_FAILED",
+        "host or e2e tests failed, or an e2e filter matched no test",
+        "fix the failing tests or check the filter named in the output",
     ),
     (
         "TOOLCHAIN_MISSING",
@@ -240,6 +265,7 @@ pub struct AgentReference {
     pub install: String,
     pub core_loop: Vec<String>,
     pub configuration_precedence: Vec<String>,
+    pub global_options: Vec<ArgumentReference>,
     pub commands: Vec<CommandReference>,
     pub mcp_protocol_version: String,
     pub mcp_tools: Vec<Value>,
@@ -262,8 +288,11 @@ pub struct CommandReference {
 #[serde(rename_all = "camelCase")]
 pub struct ArgumentReference {
     pub id: String,
+    pub flag: String,
     pub description: String,
     pub required: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub default_value: Option<String>,
     pub possible_values: Vec<String>,
 }
 
@@ -283,6 +312,14 @@ pub struct ProtocolReference {
 }
 
 pub fn reference(command: Command, mcp_tools: Vec<Value>) -> AgentReference {
+    let global_options = command
+        .get_arguments()
+        .filter(|argument| {
+            let id = argument.get_id().as_str();
+            id != "help" && id != "version" && !argument.is_hide_set()
+        })
+        .map(argument_reference)
+        .collect();
     let commands = command
         .get_subcommands()
         .filter(|subcommand| subcommand.get_name() != "help" && !subcommand.is_hide_set())
@@ -307,10 +344,12 @@ pub fn reference(command: Command, mcp_tools: Vec<Value>) -> AgentReference {
         ],
         configuration_precedence: vec![
             "CLI flags".into(),
-            "LABCOAT_* environment variables".into(),
+            "environment variables".into(),
+            ".env in the project root".into(),
             "labcoat.toml".into(),
             "defaults".into(),
         ],
+        global_options,
         commands,
         mcp_protocol_version: crate::mcp::PROTOCOL_VERSION.into(),
         mcp_tools,
@@ -379,13 +418,95 @@ pub fn reference(command: Command, mcp_tools: Vec<Value>) -> AgentReference {
     }
 }
 
+fn argument_reference(argument: &clap::Arg) -> ArgumentReference {
+    let id = argument.get_id().to_string();
+    let takes_values = argument.get_action().takes_values();
+    let value_name = argument
+        .get_value_names()
+        .and_then(|names| names.first())
+        .map(|name| name.as_str().to_string())
+        .unwrap_or_else(|| id.to_ascii_uppercase());
+
+    let flag = if argument.is_positional() {
+        format!("<{value_name}>")
+    } else {
+        let mut names = Vec::new();
+        if let Some(short) = argument.get_short() {
+            names.push(format!("-{short}"));
+        }
+        if let Some(long) = argument.get_long() {
+            names.push(format!("--{long}"));
+        }
+        let base = if names.is_empty() {
+            id.clone()
+        } else {
+            names.join(", ")
+        };
+        if takes_values {
+            format!("{base} <{value_name}>")
+        } else {
+            base
+        }
+    };
+
+    let description = argument
+        .get_help()
+        .map(|help| {
+            help.to_string()
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ")
+        })
+        .unwrap_or_default();
+
+    let default_value = if takes_values {
+        let defaults: Vec<String> = argument
+            .get_default_values()
+            .iter()
+            .filter_map(|v| v.to_str().map(ToString::to_string))
+            .collect();
+        if defaults.is_empty() {
+            None
+        } else {
+            Some(defaults.join(", "))
+        }
+    } else {
+        None
+    };
+
+    let possible_values = if takes_values {
+        argument
+            .get_possible_values()
+            .iter()
+            .map(|value| value.get_name().to_string())
+            .collect()
+    } else {
+        Vec::new()
+    };
+
+    ArgumentReference {
+        id,
+        flag,
+        description,
+        required: argument.is_required_set(),
+        default_value,
+        possible_values,
+    }
+}
+
 fn command_reference(command: &Command, parent: &str) -> CommandReference {
     let name = command.get_name().to_string();
     let path = format!("{parent} {name}");
     let description = command
         .get_long_about()
         .or_else(|| command.get_about())
-        .map(ToString::to_string)
+        .map(|about| {
+            about
+                .to_string()
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ")
+        })
         .unwrap_or_default();
     let mut usage_command = command.clone();
     let usage = usage_command
@@ -396,21 +517,9 @@ fn command_reference(command: &Command, parent: &str) -> CommandReference {
         .get_arguments()
         .filter(|argument| {
             let id = argument.get_id().as_str();
-            id != "help" && id != "version" && !argument.is_hide_set()
+            id != "help" && id != "version" && !argument.is_hide_set() && !argument.is_global_set()
         })
-        .map(|argument| ArgumentReference {
-            id: argument.get_id().to_string(),
-            description: argument
-                .get_help()
-                .map(ToString::to_string)
-                .unwrap_or_default(),
-            required: argument.is_required_set(),
-            possible_values: argument
-                .get_possible_values()
-                .iter()
-                .map(|value| value.get_name().to_string())
-                .collect(),
-        })
+        .map(argument_reference)
         .collect();
     let subcommands = command
         .get_subcommands()
@@ -443,6 +552,10 @@ impl AgentReference {
         }
         markdown.push_str("```\n\n## Output modes\n\nHuman-readable output is the default, including when stdout is redirected. Add `--verbose` for raw return data, ABI and artifact metadata, and complete traces. `--color auto|always|never` controls styling and `NO_COLOR` is honored.\n\nEvery command accepts `--json` and prints exactly one stable envelope on stdout for agents and automation. Logs and diagnostics go to stderr. When an envelope is printed, inspect its `ok` field instead of the process exit code. Two commands also use the exit code: `labcoat up --ci` exits non-zero unless Labcoat Network and its funded wallet are ready, and `labcoat doctor` exits non-zero when a check fails.\n\nWithout `--json`, `labcoat deploy` and `labcoat call` exit with code 3 when a transaction was sent to a public network and had not confirmed when the command stopped waiting (`--confirm-timeout`, or Ctrl-C during the wait). Nothing failed: 0 is done, 1 is an error, 3 is sent and not yet confirmed. Running `labcoat deploy` again waits for that transaction and carries on with the remaining steps. With `--json` the exit code stays 0 and the result says so: a call or a `--wasm` deploy has `confirmation: \"pending\"`, and a deploy.rs report has `awaitingConfirmation` naming the step and its transaction.\n\n```json\n{\"ok\":true,\"command\":\"status\",\"schema\":\"labcoat/v1/status\",\"result\":{}}\n{\"ok\":false,\"command\":\"deploy\",\"schema\":\"labcoat/v1/error\",\"error\":{\"code\":\"WALLET_MISSING\",\"message\":\"...\",\"hint\":\"run `labcoat wallet init` first\"}}\n```\n\n");
         markdown.push_str("Secrets never ride argv: use `LABCOAT_WALLET_PASSPHRASE`, `LABCOAT_MNEMONIC`, or mnemonic stdin. Configuration precedence is CLI flags → environment → `.env` in the project root → `labcoat.toml` → defaults. `.env` sets `SUBFROST_API_KEY` and supported `LABCOAT_*` settings. Set the project network in `labcoat.toml` or pass `--network`. `.env` ignores `LABCOAT_NETWORK` and refuses `LABCOAT_MNEMONIC`. String settings in `labcoat.toml` expand `${NAME}` from the environment, then `.env`.\n\n");
+        if !self.global_options.is_empty() {
+            markdown.push_str("## Global options\n\nThese options work with any command, before or after the subcommand name:\n\n");
+            render_arguments(&mut markdown, &self.global_options, false);
+        }
         markdown.push_str("## Commands\n\n");
         render_commands(&mut markdown, &self.commands, 3);
         markdown.push_str("## MCP mode\n\n`labcoat mcp serve` exposes the same operations over stdio using MCP protocol version `");
@@ -476,6 +589,47 @@ impl AgentReference {
     }
 }
 
+fn render_arguments(
+    markdown: &mut String,
+    arguments: &[ArgumentReference],
+    show_requirement: bool,
+) {
+    for argument in arguments {
+        let mut details = Vec::new();
+        let description = argument.description.trim();
+        if !description.is_empty() {
+            details.push(description.to_owned());
+        }
+        if let Some(default_value) = &argument.default_value {
+            if !description.contains("[default:") {
+                details.push(format!("Default: `{default_value}`."));
+            }
+        }
+        if !argument.possible_values.is_empty() {
+            details.push(format!(
+                "Values: `{}`.",
+                argument.possible_values.join("`, `")
+            ));
+        }
+        if show_requirement {
+            let required = if argument.required {
+                "required"
+            } else {
+                "optional"
+            };
+            markdown.push_str(&format!("- `{}` ({required})", argument.flag));
+        } else {
+            markdown.push_str(&format!("- `{}`", argument.flag));
+        }
+        if !details.is_empty() {
+            markdown.push_str(": ");
+            markdown.push_str(&details.join(" "));
+        }
+        markdown.push('\n');
+    }
+    markdown.push('\n');
+}
+
 fn render_commands(markdown: &mut String, commands: &[CommandReference], level: usize) {
     for command in commands {
         markdown.push_str(&format!(
@@ -487,31 +641,7 @@ fn render_commands(markdown: &mut String, commands: &[CommandReference], level: 
         ));
         if !command.arguments.is_empty() {
             markdown.push_str("Arguments and options:\n\n");
-            for argument in &command.arguments {
-                let required = if argument.required {
-                    "required"
-                } else {
-                    "optional"
-                };
-                let mut details = Vec::new();
-                let description = argument.description.trim();
-                if !description.is_empty() {
-                    details.push(description.to_owned());
-                }
-                if !argument.possible_values.is_empty() {
-                    details.push(format!(
-                        "Values: `{}`.",
-                        argument.possible_values.join("`, `")
-                    ));
-                }
-                markdown.push_str(&format!("- `{}` ({required})", argument.id));
-                if !details.is_empty() {
-                    markdown.push_str(": ");
-                    markdown.push_str(&details.join(" "));
-                }
-                markdown.push('\n');
-            }
-            markdown.push('\n');
+            render_arguments(markdown, &command.arguments, true);
         }
         render_commands(markdown, &command.subcommands, level + 1);
     }
@@ -533,8 +663,24 @@ mod tests {
             .mcp_tools
             .iter()
             .any(|tool| tool.get("name") == Some(&Value::String("deploy".into()))));
+        assert!(reference
+            .global_options
+            .iter()
+            .any(|option| option.flag.contains("--network")));
+        assert!(reference
+            .global_options
+            .iter()
+            .any(|option| option.flag.contains("--confirm-timeout")));
+        assert!(reference
+            .configuration_precedence
+            .iter()
+            .any(|entry| entry.contains(".env")));
         let markdown = reference.render_markdown();
         assert!(markdown.contains("command reference"));
+        assert!(markdown.contains("## Global options"));
+        assert!(markdown.contains("`--dry-run`"));
+        assert!(markdown.contains("`--in <INPUT>`"));
+        assert!(!markdown.contains("Values: `true`, `false`"));
         assert!(!markdown
             .lines()
             .any(|line| line.ends_with(' ') || line.ends_with('\t')));

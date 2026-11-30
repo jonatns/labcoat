@@ -1,8 +1,10 @@
-# Labcoat documentation
+# Labcoat contributor and design documentation
 
-Labcoat is a native Rust CLI for developing Alkanes smart contracts on
-Bitcoin. It owns project scaffolding, contract testing, compilation,
-wallets, Labcoat Network, deployment, calls, simulation, and tracing.
+This directory holds contributor guides, architecture decision records, design
+notes, and standalone example scripts. For **user documentation** (tutorials,
+guides, CLI reference, and agent onboarding), see
+[labcoat.sh/docs/](https://labcoat.sh/docs/) or edit the source pages under
+[`apps/web/src/content/docs/`](../apps/web/src/content/docs/).
 
 ## Start here
 

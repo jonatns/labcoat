@@ -57,9 +57,9 @@ pub enum LockCmd {
 
 #[derive(Subcommand)]
 pub enum GenerateCmd {
-    /// Emit a self-contained TypeScript browser read client: network
-    /// manifest, typed ABI descriptors, and a fetch-based client for
-    /// indexed height, Alkanes balances, and ABI-typed simulate calls.
+    /// Emit a self-contained TypeScript web client: network manifest, typed
+    /// ABI descriptors, fetch-based contract reads, wallet-signed writes,
+    /// PSBT prepare/broadcast, and an exchange request builder.
     /// Reads labcoat.lock and built ABIs only — no network access.
     Web {
         /// Output directory for the generated TypeScript module tree,

@@ -9,7 +9,9 @@ cannot hold: an append-only history of every instance, a chain identity, and
 safe concurrent access.
 
 Durable state is opt-in and currently intended for local development. It is
-not yet shared, remote, or mainnet-ready state.
+not yet shared, remote, or mainnet-ready state. For a side-by-side comparison
+with `labcoat.lock` and `deployments/<network>.json`, see
+[Deployment state files](/docs/projects-configuration/#deployment-state-files).
 
 ## Enable it
 

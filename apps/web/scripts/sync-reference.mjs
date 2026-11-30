@@ -34,7 +34,7 @@ description: Generated command, option, MCP tool, and protocol reference for Lab
 editUrl: false
 ---
 
-> Generated from Labcoat ${envelope.result.version}. Run \`pnpm sync:reference\` after changing CLI or MCP metadata.
+> Generated from Labcoat ${envelope.result.version}. Run \`pnpm sync:web-reference\` from the repository root after changing CLI or MCP metadata.
 
 ${markdown}
 `;
@@ -87,6 +87,20 @@ function validateSkillCommands(source) {
 const existingSkill = await readFile(skillPath, 'utf8');
 const generatedSkill = synchronizeSkill(existingSkill);
 validateSkillCommands(generatedSkill);
+
+// Keep docs/reference/errors.md and ERROR_CODES in docs.rs in exact lockstep.
+const errorsDocPath = path.join(webRoot, 'src/content/docs/docs/reference/errors.md');
+const errorsDoc = await readFile(errorsDocPath, 'utf8');
+const documentedCodes = new Set([...errorsDoc.matchAll(/^\|\s*`([A-Z][A-Z0-9_]+)`\s*\|/gm)].map((match) => match[1]));
+const generatedCodes = new Set(envelope.result.errorCodes.map((entry) => entry.code));
+const missingFromErrorsDoc = [...generatedCodes].filter((code) => !documentedCodes.has(code));
+const extraInErrorsDoc = [...documentedCodes].filter((code) => !generatedCodes.has(code));
+if (missingFromErrorsDoc.length > 0 || extraInErrorsDoc.length > 0) {
+  const problems = [];
+  if (missingFromErrorsDoc.length > 0) problems.push(`missing from errors.md: ${missingFromErrorsDoc.join(', ')}`);
+  if (extraInErrorsDoc.length > 0) problems.push(`missing from docs.rs ERROR_CODES: ${extraInErrorsDoc.join(', ')}`);
+  throw new Error(`Error code documentation drift (${problems.join('; ')})`);
+}
 
 if (check) {
   if (existingSkill !== generatedSkill) {

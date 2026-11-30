@@ -24,6 +24,7 @@ export default defineConfig({
       customCss: ['./src/styles/global.css', './src/styles/docs.css'],
       components: {
         Banner: './src/components/DocsBanner.astro',
+        Footer: './src/components/DocsFooter.astro',
         Head: './src/components/DocsHead.astro',
       },
       social: [
@@ -49,25 +50,31 @@ export default defineConfig({
             { label: 'Start with an agent', slug: 'docs/getting-started/agent-onboarding' },
             { label: 'Installation', slug: 'docs/getting-started/installation' },
             { label: 'Quick start', slug: 'docs/getting-started/quickstart' },
-            { label: 'Tutorial: your first contract', slug: 'docs/tutorials/first-contract' },
-            { label: 'Tutorial: tokens & exchanges', slug: 'docs/tutorials/token-exchange' },
-            { label: 'Tutorial: an upgradeable contract', slug: 'docs/tutorials/upgradeable-contract' },
-            { label: 'Tutorial: a web app', slug: 'docs/tutorials/web-app' },
+            { label: 'Core concepts', slug: 'docs/getting-started/concepts' },
           ],
         },
         {
-          label: 'Build with Labcoat',
+          label: 'Tutorials',
+          items: [
+            { label: 'Your first contract', slug: 'docs/tutorials/first-contract' },
+            { label: 'A web app', slug: 'docs/tutorials/web-app' },
+            { label: 'Tokens & exchanges', slug: 'docs/tutorials/token-exchange' },
+            { label: 'An upgradeable contract', slug: 'docs/tutorials/upgradeable-contract' },
+          ],
+        },
+        {
+          label: 'Guides',
           items: [
             { label: 'Projects & configuration', slug: 'docs/projects-configuration' },
             { label: 'Labcoat Network & wallets', slug: 'docs/labcoat-network' },
-            { label: 'Contracts', slug: 'docs/contracts' },
+            { label: 'Contracts & testing', slug: 'docs/contracts' },
             { label: 'Deployment scripts', slug: 'docs/deployments' },
             { label: 'Deploy to signet', slug: 'docs/deploy-to-signet' },
             { label: 'Atomic exchanges', slug: 'docs/exchanges' },
             { label: 'Web apps', slug: 'docs/web-apps' },
             { label: 'Wallet integrations', slug: 'docs/web-wallets' },
+            { label: 'Automation, CI & MCP', slug: 'docs/automation' },
             { label: 'Deployment state', slug: 'docs/deployment-state' },
-            { label: 'Automation & agents', slug: 'docs/automation' },
           ],
         },
         {

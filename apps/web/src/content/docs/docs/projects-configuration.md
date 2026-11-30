@@ -214,20 +214,32 @@ Never put a mnemonic or passphrase in `labcoat.toml` or on the command line.
   [Restore a wallet from a seed phrase](/docs/deploy-to-signet/#restore-a-wallet-from-a-seed-phrase).
 - Mainnet, signet, and testnet refuse keystore signing without an explicit passphrase.
 
-## Deployment lockfile
+## Deployment state files
+
+Labcoat separates active contract lookup, `deploy.rs` execution records, and
+optional durable history into three files:
+
+| File | Role | Commit to Git? |
+| --- | --- | --- |
+| `labcoat.lock` | Active per-network address book (`name → block:tx`) used by `call`, `simulate`, and `generate web` | Yes, when deployments are shared project state |
+| `deployments/<network>.json` | Per-network `deploy.rs` run file making each step execute once | Yes for shared networks (`signet.json`); ignored for `labcoat.json` |
+| `.labcoat/state/<env>/state.json` | Opt-in local durable history with OS lease and reset protection (`labcoat state migrate`) | No (local development only) |
+
+### Deployment lockfile
 
 `labcoat.lock` maps contract names to network-specific IDs, hashes, transaction
 IDs, and deployment status. Commit it when deployments are part of shared
 project state. After `labcoat reset -y`, redeploy contracts because the local
 chain no longer contains those IDs.
 
-## Run files
+### Run files
 
 `deployments/<network>.json` records every `deploy.rs` step that ran on a
 network, which is what makes each step run once. Commit the run files of
 shared networks. A new project's `.gitignore` excludes
 `deployments/labcoat.json`, because `labcoat reset` starts a chain where
-nothing has run. See [the run file](/docs/deployments/#the-run-file).
+nothing has run. See [the run file](/docs/deployments/#the-run-file) and
+[Deployment state](/docs/deployment-state/) for the opt-in durable store.
 
 ### Pre-1.0 network rename
 

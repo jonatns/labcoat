@@ -31,19 +31,19 @@ labcoat test
     </a>
   </li>
   <li>
-    <a href="/docs/contracts/">
-      <span class="path-label">Contracts</span>
-      <strong>Write and test contracts</strong>
-      Native Rust tests, Wasm builds, deploys, calls, and traces.
-      <code>labcoat test</code>
+    <a href="/docs/getting-started/agent-onboarding/">
+      <span class="path-label">Agent</span>
+      <strong>Start with an agent</strong>
+      Hand a coding agent the checked onboarding procedure.
+      <code>/agent-onboarding/SKILL.md</code>
     </a>
   </li>
   <li>
-    <a href="/docs/deployments/">
-      <span class="path-label">Deploy</span>
-      <strong>Deployment scripts</strong>
-      Declare several contracts and their upgrades in one script; each step runs once.
-      <code>labcoat deploy</code>
+    <a href="/docs/getting-started/concepts/">
+      <span class="path-label">Concepts</span>
+      <strong>Alkanes in 3 minutes</strong>
+      Contract IDs, protostones, UTXO balances, and state files.
+      <code>2:1 · 4:N</code>
     </a>
   </li>
   <li>
@@ -63,11 +63,11 @@ labcoat test
     </a>
   </li>
   <li>
-    <a href="/docs/automation/">
-      <span class="path-label">Agents</span>
-      <strong>Automate with JSON and MCP</strong>
-      Give scripts and coding agents the same typed operations.
-      <code>labcoat mcp serve</code>
+    <a href="/docs/deploy-to-signet/">
+      <span class="path-label">Public chain</span>
+      <strong>Deploy to signet</strong>
+      Create a wallet, fund it, set a Subfrost key, and deploy.
+      <code>--network signet</code>
     </a>
   </li>
 </ul>
@@ -104,7 +104,8 @@ what changed in each release.
 
 The `labcoat` executable is the public interface. Internal Rust crates may evolve,
 but CLI commands, `labcoat/v1/*` JSON envelopes, and MCP tools are designed for
-automation.
+automation. See [Automation, CI, and MCP](/docs/automation/) for client setup
+and CI pipelines.
 
 Every JSON error includes a stable code, a human-readable message, and a
 recovery hint naming the next useful command. See
