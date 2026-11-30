@@ -46,7 +46,7 @@ labcoat --wallet-file buyer.json wallet sign-psbt \
   --in exchange.psbt --out exchange.buyer-signed.psbt
 
 # 3. Seller: validate the plan, sign last, and broadcast.
-labcoat --wallet-file buyer.json exchange-settle \
+labcoat exchange-settle \
   --plan exchange-plan.json --psbt exchange.buyer-signed.psbt \
   --seller-wallet-file seller.json --broadcast
 ```

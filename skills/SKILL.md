@@ -278,7 +278,7 @@ fallback.
 - `state_list` — List resources and active instances in this environment's durable deployment state.
 - `state_show` — Show one resource's active instance from durable state; history: true includes every earlier instance.
 - `state_migrate` — Create version-2 durable state from labcoat.lock, backing up the ledger first. Refuses to overwrite existing state.
-- `generate_web` — Write a typed TypeScript browser read client from labcoat.lock and built ABIs (no network access).
+- `generate_web` — Write a typed TypeScript web client (reads, wallet-signed writes, PSBT prepare/broadcast, and exchange requests) from labcoat.lock and built ABIs (no network access).
 <!-- END GENERATED MCP TOOLS -->
 
 ## Ground rules

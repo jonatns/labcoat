@@ -78,7 +78,7 @@ pub(crate) fn tools() -> Vec<Value> {
             json!({"resource": {"type": "string", "description": "resource address (contract.counter) or bare contract name"}, "history": {"type": "boolean"}}), &["resource"]),
         tool("state_migrate", "Create version-2 durable state from labcoat.lock, backing up the ledger first. Refuses to overwrite existing state.",
             json!({}), &[]),
-        tool("generate_web", "Write a typed TypeScript browser read client from labcoat.lock and built ABIs (no network access).",
+        tool("generate_web", "Write a typed TypeScript web client (reads, wallet-signed writes, PSBT prepare/broadcast, and exchange requests) from labcoat.lock and built ABIs (no network access).",
             json!({"outDir": {"type": "string", "description": "output directory, relative to the server's working directory (default generated/web in the project root)"}, "buildDir": {"type": "string", "description": "directory with <package>.abi.json files, relative to the server's working directory (default build in the project root)"}}), &[]),
     ]
 }

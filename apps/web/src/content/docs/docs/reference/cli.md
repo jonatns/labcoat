@@ -4,7 +4,7 @@ description: Generated command, option, MCP tool, and protocol reference for Lab
 editUrl: false
 ---
 
-> Generated from Labcoat 0.5.0. Run `pnpm sync:reference` after changing CLI or MCP metadata.
+> Generated from Labcoat 0.5.0. Run `pnpm sync:web-reference` from the repository root after changing CLI or MCP metadata.
 
 Labcoat is the Rust-native CLI for building, testing, and operating Alkanes smart contracts on Labcoat Network, a managed local Bitcoin regtest.
 
@@ -44,6 +44,22 @@ Without `--json`, `labcoat deploy` and `labcoat call` exit with code 3 when a tr
 
 Secrets never ride argv: use `LABCOAT_WALLET_PASSPHRASE`, `LABCOAT_MNEMONIC`, or mnemonic stdin. Configuration precedence is CLI flags → environment → `.env` in the project root → `labcoat.toml` → defaults. `.env` sets `SUBFROST_API_KEY` and supported `LABCOAT_*` settings. Set the project network in `labcoat.toml` or pass `--network`. `.env` ignores `LABCOAT_NETWORK` and refuses `LABCOAT_MNEMONIC`. String settings in `labcoat.toml` expand `${NAME}` from the environment, then `.env`.
 
+## Global options
+
+These options work with any command, before or after the subcommand name:
+
+- `--json`: Emit a machine-readable JSON envelope on stdout
+- `-v, --verbose`: Show raw data, artifact details, and complete traces in human output
+- `--color <COLOR>`: Terminal color policy Default: `auto`. Values: `auto`, `always`, `never`.
+- `--network <NETWORK>`: Network: labcoat | regtest | signet | testnet | mainnet
+- `--rpc-url <RPC_URL>`: JSON-RPC endpoint, or `subfrost` (defaults to Labcoat Network locally and to Subfrost on signet and mainnet)
+- `--wallet-file <WALLET_FILE>`: Wallet keystore path (defaults to one per network, outside the project)
+- `--fee-rate <FEE_RATE>`: Fee rate in sat/vB for state-changing operations
+- `--signer <SIGNER>`: Signing backend: keystore (default) or psbt-file:<dir> for external PSBT signing
+- `--environment <ENVIRONMENT>`: Durable-state environment (defaults to "default")
+- `--confirm-timeout <SECONDS>`: Seconds `deploy`, `call`, and `trace --wait` wait for a transaction to confirm on a public network, where the next block is about ten minutes away [default: 1800]. When the time runs out, `deploy` and `call` report the transaction as sent and not yet confirmed and exit with code 3; nothing failed, and running `deploy` again waits for it and carries on. Labcoat Network mines a block for every transaction and ignores this
+- `--yes`: Approve transaction signing without an interactive prompt (public networks; regtest targets always auto-approve)
+
 ## Commands
 
 ### `labcoat init`
@@ -56,7 +72,7 @@ init [NAME]
 
 Arguments and options:
 
-- `name` (optional): Project name (prompted for when omitted in an interactive terminal)
+- `<NAME>` (optional): Project name (prompted for when omitted in an interactive terminal)
 
 ### `labcoat new`
 
@@ -68,8 +84,8 @@ new [OPTIONS] <NAME>
 
 Arguments and options:
 
-- `name` (required): Contract package name in kebab-case
-- `template` (optional): Vendor a standard upgradeable contract instead of a minimal one: auth-token, upgradeable, upgradeable-beacon, or beacon-proxy
+- `<NAME>` (required): Contract package name in kebab-case
+- `--template <TEMPLATE>` (optional): Vendor a standard upgradeable contract instead of a minimal one: auth-token, upgradeable, upgradeable-beacon, or beacon-proxy
 
 ### `labcoat upgrade`
 
@@ -81,7 +97,7 @@ upgrade [OPTIONS]
 
 Arguments and options:
 
-- `dry_run` (optional): Show the pins that would change without writing anything Values: `true`, `false`.
+- `--dry-run` (optional): Show the pins that would change without writing anything
 
 ### `labcoat test`
 
@@ -93,9 +109,9 @@ test [OPTIONS] [PACKAGE]
 
 Arguments and options:
 
-- `package` (optional): Optional Cargo contract package whose host test should run (with --e2e: a test-name filter instead)
-- `e2e` (optional): Run tests/e2e.rs on the project's own e2e network, apart from the one `labcoat up` starts: start it on a fresh chain, run the deploy.rs deployment, execute the ignored e2e tests, and stop it Values: `true`, `false`.
-- `no_reset` (optional): With --e2e: keep the chain the previous e2e run left instead of starting a fresh one Values: `true`, `false`.
+- `<PACKAGE>` (optional): Optional Cargo contract package whose host test should run (with --e2e: a test-name filter instead)
+- `--e2e` (optional): Run tests/e2e.rs on the project's own e2e network, apart from the one `labcoat up` starts: start it on a fresh chain, run the deploy.rs deployment, execute the ignored e2e tests, and stop it
+- `--no-reset` (optional): With --e2e: keep the chain the previous e2e run left instead of starting a fresh one
 
 ### `labcoat up`
 
@@ -107,8 +123,8 @@ up [OPTIONS]
 
 Arguments and options:
 
-- `no_download` (optional): Skip runtime bundle verification and download Values: `true`, `false`.
-- `ci` (optional): CI mode: wait (bounded) for full readiness, then print one JSON envelope with the endpoint manifest, including the dev signer; exits non-zero unless the network and its funded wallet are ready Values: `true`, `false`.
+- `--no-download` (optional): Skip runtime bundle verification and download
+- `--ci` (optional): CI mode: wait (bounded) for full readiness, then print one JSON envelope with the endpoint manifest, including the dev signer; exits non-zero unless the network and its funded wallet are ready
 
 ### `labcoat down`
 
@@ -136,8 +152,8 @@ mine [OPTIONS] [COUNT]
 
 Arguments and options:
 
-- `count` (optional): Number of blocks
-- `address` (optional): Address to mine to (defaults to the dev address)
+- `<COUNT>` (optional): Number of blocks Default: `1`.
+- `--address <ADDRESS>` (optional): Address to mine to (defaults to the dev address)
 
 ### `labcoat fund`
 
@@ -149,8 +165,8 @@ fund <ADDRESS> [AMOUNT]
 
 Arguments and options:
 
-- `address` (required)
-- `amount` (optional): Amount in BTC
+- `<ADDRESS>` (required)
+- `<AMOUNT>` (optional): Amount in BTC Default: `1`.
 
 ### `labcoat logs`
 
@@ -162,8 +178,8 @@ logs [OPTIONS]
 
 Arguments and options:
 
-- `service` (optional): Filter to one service (node) Values: `node`.
-- `limit` (optional): Max entries
+- `--service <SERVICE>` (optional): Filter to one service (node) Values: `node`.
+- `--limit <LIMIT>` (optional): Max entries Default: `200`.
 
 ### `labcoat reset`
 
@@ -175,7 +191,7 @@ reset [OPTIONS]
 
 Arguments and options:
 
-- `yes` (optional): Skip the confirmation prompt (the global --yes also skips it) Values: `true`, `false`.
+- `-y` (optional): Skip the confirmation prompt (the global --yes also skips it)
 
 ### `labcoat snapshot`
 
@@ -187,8 +203,8 @@ snapshot [OPTIONS] [NAME]
 
 Arguments and options:
 
-- `name` (optional)
-- `list` (optional): List existing snapshots Values: `true`, `false`.
+- `<NAME>` (optional)
+- `--list` (optional): List existing snapshots
 
 ### `labcoat restore`
 
@@ -200,7 +216,7 @@ restore <NAME>
 
 Arguments and options:
 
-- `name` (required)
+- `<NAME>` (required)
 
 ### `labcoat binaries`
 
@@ -212,7 +228,7 @@ binaries [OPTIONS]
 
 Arguments and options:
 
-- `download` (optional): Values: `true`, `false`.
+- `--download` (optional)
 
 ### `labcoat wallet`
 
@@ -232,8 +248,8 @@ init [OPTIONS]
 
 Arguments and options:
 
-- `mnemonic_stdin` (optional): Read the mnemonic from stdin (one line) Values: `true`, `false`.
-- `show_mnemonic` (optional): Include a freshly generated mnemonic in machine-readable output (--json / MCP). Interactive terminal output always shows it — that is the one chance to write it down Values: `true`, `false`.
+- `--mnemonic-stdin` (optional): Read the mnemonic from stdin (one line)
+- `--show-mnemonic` (optional): Include a freshly generated mnemonic in machine-readable output (--json / MCP). Interactive terminal output always shows it — that is the one chance to write it down
 
 #### `labcoat wallet addresses`
 
@@ -245,7 +261,7 @@ addresses [OPTIONS]
 
 Arguments and options:
 
-- `count` (optional)
+- `--count <COUNT>` (optional): Default: `1`.
 
 #### `labcoat wallet utxos`
 
@@ -265,8 +281,8 @@ sign-psbt [OPTIONS] --in <INPUT>
 
 Arguments and options:
 
-- `input` (required): Unsigned PSBT file (base64 or hex)
-- `output` (optional): Output path (defaults to `<in stem>.signed.psbt`)
+- `--in <INPUT>` (required): Unsigned PSBT file (base64 or hex)
+- `--out <OUTPUT>` (optional): Output path (defaults to `<in stem>.signed.psbt`)
 
 #### `labcoat wallet sign-digest`
 
@@ -278,8 +294,8 @@ sign-digest --address <ADDRESS> --digest <DIGEST>
 
 Arguments and options:
 
-- `address` (required)
-- `digest` (required): Exactly 32 bytes as lowercase or uppercase hexadecimal
+- `--address <ADDRESS>` (required)
+- `--digest <DIGEST>` (required): Exactly 32 bytes as lowercase or uppercase hexadecimal
 
 ### `labcoat build`
 
@@ -291,8 +307,8 @@ build [OPTIONS] [PACKAGE]
 
 Arguments and options:
 
-- `package` (optional): Optional Cargo package name (omitting it builds every contract)
-- `out_dir` (optional): Output directory, relative to the working directory [default: build in the project root]
+- `<PACKAGE>` (optional): Optional Cargo package name (omitting it builds every contract)
+- `--out-dir <OUT_DIR>` (optional): Output directory, relative to the working directory [default: build in the project root]
 
 ### `labcoat abi`
 
@@ -312,8 +328,8 @@ fetch [OPTIONS] <CONTRACT>
 
 Arguments and options:
 
-- `contract` (required): Contract name from labcoat.lock, or a raw block:tx id
-- `out` (optional): Write the exact ABI bytes to a file
+- `<CONTRACT>` (required): Contract name from labcoat.lock, or a raw block:tx id
+- `--out <OUT>` (optional): Write the exact ABI bytes to a file
 
 #### `labcoat abi verify`
 
@@ -325,8 +341,8 @@ verify [OPTIONS] <CONTRACT>
 
 Arguments and options:
 
-- `contract` (required): Contract name from labcoat.lock, or a raw block:tx id
-- `package` (optional): Local Cargo contract package (required for raw ids or renamed deployments)
+- `<CONTRACT>` (required): Contract name from labcoat.lock, or a raw block:tx id
+- `--package <PACKAGE>` (optional): Local Cargo contract package (required for raw ids or renamed deployments)
 
 ### `labcoat plan`
 
@@ -338,7 +354,7 @@ plan [OPTIONS]
 
 Arguments and options:
 
-- `replace` (optional): Run a step that already ran again: a contract deploys a new instance, a call executes again (repeatable)
+- `--replace <STEP>` (optional): Run a step that already ran again: a contract deploys a new instance, a call executes again (repeatable)
 
 ### `labcoat deploy`
 
@@ -350,18 +366,18 @@ deploy [OPTIONS] [STEP]
 
 Arguments and options:
 
-- `step` (optional): Step name from deploy.rs (every pending step when omitted)
-- `dry_run` (optional): Show what would happen without signing or broadcasting Values: `true`, `false`.
-- `replace` (optional): Run a step that already ran again: a contract deploys a new instance, a call executes again (repeatable; runs the whole deployment, so it takes no step name)
-- `wasm` (optional): Deploy this raw .wasm artifact outside deploy.rs instead of a step; it is recorded in labcoat.lock only
-- `name` (optional): Contract name for --wasm deployments (defaults to file stem)
-- `args` (optional): Constructor args for --wasm deployments, one per ABI constructor parameter (raw u128 / 0x-hex cellpack values when the artifact exposes no ABI constructor)
-- `reserve` (optional): Deploy a --wasm artifact to reserved number N (cellpack target [3,N]) instead of the next free id ([1,0])
-- `inputs` (optional): Extra transaction inputs: comma-separated alkanes `block:tx:amount` (amount 0 means all) or bitcoin `B:sats`
-- `to` (optional): Recipient address for the protostone outputs (defaults to the wallet's primary address)
-- `pointer` (optional): Protostone pointer target: vN (physical output) or pN (protostone)
-- `refund` (optional): Protostone refund target (defaults to the pointer target)
-- `edicts` (optional): Edict `block:tx:amount:target` appended to the protostone (repeatable)
+- `<STEP>` (optional): Step name from deploy.rs (every pending step when omitted)
+- `--dry-run` (optional): Show what would happen without signing or broadcasting
+- `--replace <STEP>` (optional): Run a step that already ran again: a contract deploys a new instance, a call executes again (repeatable; runs the whole deployment, so it takes no step name)
+- `--wasm <WASM>` (optional): Deploy this raw .wasm artifact outside deploy.rs instead of a step; it is recorded in labcoat.lock only
+- `--name <NAME>` (optional): Contract name for --wasm deployments (defaults to file stem)
+- `--args <ARGS>` (optional): Constructor args for --wasm deployments, one per ABI constructor parameter (raw u128 / 0x-hex cellpack values when the artifact exposes no ABI constructor)
+- `--reserve <RESERVE>` (optional): Deploy a --wasm artifact to reserved number N (cellpack target [3,N]) instead of the next free id ([1,0])
+- `--inputs <INPUTS>` (optional): Extra transaction inputs: comma-separated alkanes `block:tx:amount` (amount 0 means all) or bitcoin `B:sats`
+- `--to <TO>` (optional): Recipient address for the protostone outputs (defaults to the wallet's primary address)
+- `--pointer <POINTER>` (optional): Protostone pointer target: vN (physical output) or pN (protostone)
+- `--refund <REFUND>` (optional): Protostone refund target (defaults to the pointer target)
+- `--edict <EDICTS>` (optional): Edict `block:tx:amount:target` appended to the protostone (repeatable)
 
 ### `labcoat import`
 
@@ -373,9 +389,9 @@ import [OPTIONS] <NAME> <ID>
 
 Arguments and options:
 
-- `name` (required): Contract step name from deploy.rs
-- `id` (required): The deployed contract's block:tx id
-- `txid` (optional): Deployment or reveal transaction ID, used to recover auth tokens and other created IDs
+- `<NAME>` (required): Contract step name from deploy.rs
+- `<ID>` (required): The deployed contract's block:tx id
+- `--txid <TXID>` (optional): Deployment or reveal transaction ID, used to recover auth tokens and other created IDs
 
 ### `labcoat call`
 
@@ -387,17 +403,17 @@ call [OPTIONS] <CONTRACT> <SELECTOR> [ARGS]...
 
 Arguments and options:
 
-- `contract` (required): Contract: labcoat.lock name or block:tx alkanes id
-- `selector` (required): Exact ABI method name or decimal opcode
-- `args` (optional): One typed value per ABI parameter, or raw cellpack args for numeric opcodes
-- `inputs` (optional): Extra transaction inputs: comma-separated alkanes `block:tx:amount` (amount 0 means all) or bitcoin `B:sats`
-- `to` (optional): Recipient address for the protostone outputs (defaults to the wallet's primary address)
-- `pointer` (optional): Protostone pointer target: vN (physical output) or pN (protostone)
-- `refund` (optional): Protostone refund target (defaults to the pointer target)
-- `edicts` (optional): Edict `block:tx:amount:target` appended to the protostone (repeatable)
-- `pay` (optional): Add an output paying SATS of bitcoin to ADDRESS in the same transaction (repeatable). Payment outputs follow the outputs --pointer, --refund, and edicts address: the first is v1 unless one of those names a higher output
-- `abi` (optional): Resolve the method name against this contract's ABI instead (labcoat.lock name or block:tx id) — for a call through a proxy, name the implementation
-- `dry_run` (optional): Validate inputs and show what would happen without broadcasting Values: `true`, `false`.
+- `<CONTRACT>` (required): Contract: labcoat.lock name or block:tx alkanes id
+- `<SELECTOR>` (required): Exact ABI method name or decimal opcode
+- `<ARGS>` (optional): One typed value per ABI parameter, or raw cellpack args for numeric opcodes
+- `--inputs <INPUTS>` (optional): Extra transaction inputs: comma-separated alkanes `block:tx:amount` (amount 0 means all) or bitcoin `B:sats`
+- `--to <TO>` (optional): Recipient address for the protostone outputs (defaults to the wallet's primary address)
+- `--pointer <POINTER>` (optional): Protostone pointer target: vN (physical output) or pN (protostone)
+- `--refund <REFUND>` (optional): Protostone refund target (defaults to the pointer target)
+- `--edict <EDICTS>` (optional): Edict `block:tx:amount:target` appended to the protostone (repeatable)
+- `--pay <ADDRESS:SATS>` (optional): Add an output paying SATS of bitcoin to ADDRESS in the same transaction (repeatable). Payment outputs follow the outputs --pointer, --refund, and edicts address: the first is v1 unless one of those names a higher output
+- `--abi <CONTRACT>` (optional): Resolve the method name against this contract's ABI instead (labcoat.lock name or block:tx id) — for a call through a proxy, name the implementation
+- `--dry-run` (optional): Validate inputs and show what would happen without broadcasting
 
 ### `labcoat exchange`
 
@@ -409,11 +425,11 @@ exchange --seller-wallet-file <SELLER_WALLET_FILE> <OFFERED> <OFFERED_AMOUNT> <P
 
 Arguments and options:
 
-- `offered` (required): Asset sold by the seller: labcoat.lock name or block:tx id
-- `offered_amount` (required): Complete offered quantity delivered to the buyer
-- `payment` (required): Asset paid by the buyer: labcoat.lock name or block:tx id
-- `payment_amount` (required): Complete payment quantity delivered to the seller
-- `seller_wallet_file` (required): Seller keystore; --wallet-file is the buyer keystore
+- `<OFFERED>` (required): Asset sold by the seller: labcoat.lock name or block:tx id
+- `<OFFERED_AMOUNT>` (required): Complete offered quantity delivered to the buyer
+- `<PAYMENT>` (required): Asset paid by the buyer: labcoat.lock name or block:tx id
+- `<PAYMENT_AMOUNT>` (required): Complete payment quantity delivered to the seller
+- `--seller-wallet-file <SELLER_WALLET_FILE>` (required): Seller keystore; --wallet-file is the buyer keystore
 
 ### `labcoat exchange-plan`
 
@@ -425,15 +441,15 @@ exchange-plan [OPTIONS] --plan-out <PLAN_OUT> --psbt-out <PSBT_OUT> [OFFERED] [O
 
 Arguments and options:
 
-- `offered` (optional): Asset sold by the seller: labcoat.lock name or block:tx id
-- `offered_amount` (optional): Complete offered quantity delivered to the buyer
-- `payment` (optional): Asset paid by the buyer: labcoat.lock name or block:tx id
-- `payment_amount` (optional): Complete payment quantity delivered to the seller
-- `request` (optional): Exchange request file (version 1 JSON, e.g. from a generated web client); replaces the positional assets and address options
-- `seller_address` (optional)
-- `buyer_address` (optional)
-- `plan_out` (required)
-- `psbt_out` (required)
+- `<OFFERED>` (optional): Asset sold by the seller: labcoat.lock name or block:tx id
+- `<OFFERED_AMOUNT>` (optional): Complete offered quantity delivered to the buyer
+- `<PAYMENT>` (optional): Asset paid by the buyer: labcoat.lock name or block:tx id
+- `<PAYMENT_AMOUNT>` (optional): Complete payment quantity delivered to the seller
+- `--request <REQUEST>` (optional): Exchange request file (version 1 JSON, e.g. from a generated web client); replaces the positional assets and address options
+- `--seller-address <SELLER_ADDRESS>` (optional)
+- `--buyer-address <BUYER_ADDRESS>` (optional)
+- `--plan-out <PLAN_OUT>` (required)
+- `--psbt-out <PSBT_OUT>` (required)
 
 ### `labcoat exchange-settle`
 
@@ -445,10 +461,10 @@ exchange-settle [OPTIONS] --plan <PLAN> --psbt <PSBT> --seller-wallet-file <SELL
 
 Arguments and options:
 
-- `plan` (required)
-- `psbt` (required)
-- `seller_wallet_file` (required)
-- `broadcast` (optional): Values: `true`, `false`.
+- `--plan <PLAN>` (required)
+- `--psbt <PSBT>` (required)
+- `--seller-wallet-file <SELLER_WALLET_FILE>` (required)
+- `--broadcast` (optional)
 
 ### `labcoat simulate`
 
@@ -460,10 +476,10 @@ simulate [OPTIONS] <CONTRACT> <SELECTOR> [ARGS]...
 
 Arguments and options:
 
-- `contract` (required): Contract: labcoat.lock name or block:tx alkanes id
-- `selector` (required): Exact ABI method name or decimal opcode
-- `args` (optional): One typed value per ABI parameter, or raw cellpack args for numeric opcodes
-- `abi` (optional): Resolve the method name against this contract's ABI instead (labcoat.lock name or block:tx id) — for a read through a proxy, name the implementation
+- `<CONTRACT>` (required): Contract: labcoat.lock name or block:tx alkanes id
+- `<SELECTOR>` (required): Exact ABI method name or decimal opcode
+- `<ARGS>` (optional): One typed value per ABI parameter, or raw cellpack args for numeric opcodes
+- `--abi <CONTRACT>` (optional): Resolve the method name against this contract's ABI instead (labcoat.lock name or block:tx id) — for a read through a proxy, name the implementation
 
 ### `labcoat balance`
 
@@ -475,7 +491,7 @@ balance <ADDRESS>
 
 Arguments and options:
 
-- `address` (required): Bitcoin address to query
+- `<ADDRESS>` (required): Bitcoin address to query
 
 ### `labcoat trace`
 
@@ -487,8 +503,8 @@ trace [OPTIONS] <TXID>
 
 Arguments and options:
 
-- `txid` (required)
-- `wait` (optional): Poll until the trace is available Values: `true`, `false`.
+- `<TXID>` (required)
+- `--wait` (optional): Poll until the trace is available
 
 ### `labcoat generate`
 
@@ -500,7 +516,7 @@ generate <COMMAND>
 
 #### `labcoat generate web`
 
-Emit a self-contained TypeScript browser read client: network manifest, typed ABI descriptors, and a fetch-based client for indexed height, Alkanes balances, and ABI-typed simulate calls. Reads labcoat.lock and built ABIs only — no network access
+Emit a self-contained TypeScript web client: network manifest, typed ABI descriptors, fetch-based contract reads, wallet-signed writes, PSBT prepare/broadcast, and an exchange request builder. Reads labcoat.lock and built ABIs only — no network access
 
 ```text
 web [OPTIONS]
@@ -508,8 +524,8 @@ web [OPTIONS]
 
 Arguments and options:
 
-- `out_dir` (optional): Output directory for the generated TypeScript module tree, relative to the working directory [default: generated/web in the project root]
-- `build_dir` (optional): Directory containing <package>.abi.json build artifacts, relative to the working directory [default: build in the project root]
+- `--out-dir <OUT_DIR>` (optional): Output directory for the generated TypeScript module tree, relative to the working directory [default: generated/web in the project root]
+- `--build-dir <BUILD_DIR>` (optional): Directory containing <package>.abi.json build artifacts, relative to the working directory [default: build in the project root]
 
 ### `labcoat lock`
 
@@ -553,8 +569,8 @@ show [OPTIONS] <RESOURCE>
 
 Arguments and options:
 
-- `resource` (required): Resource address ("contract.counter") or bare contract name
-- `history` (optional): Include the full append-only instance history Values: `true`, `false`.
+- `<RESOURCE>` (required): Resource address ("contract.counter") or bare contract name
+- `--history` (optional): Include the full append-only instance history
 
 #### `labcoat state migrate`
 
@@ -590,7 +606,7 @@ docs [OPTIONS]
 
 Arguments and options:
 
-- `llm` (optional): Emit the full command reference + protocol cheatsheet as one LLM-ready markdown document Values: `true`, `false`.
+- `--llm` (optional): Emit the full command reference + protocol cheatsheet as one LLM-ready markdown document
 
 ### `labcoat doctor`
 
@@ -632,7 +648,7 @@ doctor
 | `state_list` | List resources and active instances in this environment's durable deployment state. |
 | `state_show` | Show one resource's active instance from durable state; history: true includes every earlier instance. |
 | `state_migrate` | Create version-2 durable state from labcoat.lock, backing up the ledger first. Refuses to overwrite existing state. |
-| `generate_web` | Write a typed TypeScript browser read client from labcoat.lock and built ABIs (no network access). |
+| `generate_web` | Write a typed TypeScript web client (reads, wallet-signed writes, PSBT prepare/broadcast, and exchange requests) from labcoat.lock and built ABIs (no network access). |
 
 ## Error codes
 
@@ -642,10 +658,14 @@ doctor
 | `CONFIG_INVALID` | configuration is invalid | run `labcoat doctor` |
 | `WALLET_MISSING` | the project wallet does not exist | run `labcoat up` on Labcoat Network, or `labcoat wallet init` for another network |
 | `WALLET_LOCKED` | the keystore could not be unlocked | set `LABCOAT_WALLET_PASSPHRASE` |
+| `KEYSTORE_WEAK` | the keystore passphrase does not meet public-network safety requirements | use a strong non-empty passphrase for signet, testnet, and mainnet keystores |
 | `WALLET_ERROR` | wallet metadata, ownership, or signing failed | inspect the wallet, PSBT prevouts, and expected derivation path |
+| `APPROVAL_REQUIRED` | a public-network write needs explicit signing approval and no interactive terminal is attached | run interactively to review each transaction, or pass `--yes` in non-interactive automation |
+| `APPROVAL_DECLINED` | signing approval was declined before broadcast | no transaction was sent; re-run when ready to approve |
 | `SIGNER_UNSUPPORTED` | the selected signer lacks a required capability | use the keystore signer or a compatible PSBT signer |
 | `SIGNER_TIMEOUT` | an external signer did not return a PSBT in time | sign the request file or raise `LABCOAT_PSBT_TIMEOUT_SECS` |
 | `SIGNER_MISMATCH` | external signer output does not match the requested transaction | sign the exact PSBT without changing inputs or outputs |
+| `EXCHANGE_REQUEST_INVALID` | the exchange request file is malformed or fails validation | regenerate the request file with the application that produced it |
 | `EXCHANGE_PLAN_INVALID` | exchange terms or fixed output layout are invalid | rebuild the exchange plan from current wallet state |
 | `EXCHANGE_PLAN_MISMATCH` | the supplied PSBT differs from its content-addressed plan | use the PSBT emitted by `labcoat exchange-plan` |
 | `EXCHANGE_INPUT_OWNERSHIP` | an exchange input is unsafe, ambiguous, or owned by the wrong party | use clean P2TR inputs containing only the participant's required asset |
@@ -664,6 +684,7 @@ doctor
 | `TRACE_TIMEOUT` | a decoded trace did not arrive in time | retry `labcoat trace --wait` |
 | `ENVELOPE_INVALID` | an Alkanes transaction envelope is invalid | check the contract and arguments |
 | `COMPILE_FAILED` | Rust or WebAssembly compilation failed | read stderr and run `labcoat doctor` |
+| `TEST_FAILED` | host or e2e tests failed, or an e2e filter matched no test | fix the failing tests or check the filter named in the output |
 | `TOOLCHAIN_MISSING` | Cargo, a Rust WebAssembly target, a C toolchain for WebAssembly, or protoc is not installed | install the prerequisite the message names, then run `labcoat doctor` |
 | `PACKAGE_NOT_FOUND` | the requested Cargo contract package was not discovered | run `labcoat build` or pass a package listed in the error |
 | `ABI_MISMATCH` | local and deployed __meta output differ | build the deployed source revision and verify the contract ID |

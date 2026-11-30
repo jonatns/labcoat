@@ -17,7 +17,7 @@ surface `error.hint` to the operator or agent.
 | `RPC_UNREACHABLE` | The configured RPC endpoint cannot be reached | Run `labcoat status` |
 | `INDEXER_LAG` | Indexed height did not reach chain height | Run `labcoat logs` |
 
-## Labcoat Network and wallets
+## Labcoat Network, wallets, and signers
 
 | Code | Meaning | First response |
 | --- | --- | --- |
@@ -25,6 +25,13 @@ surface `error.hint` to the operator or agent.
 | `BINARY_CRASH` | A Labcoat Network process exited | Inspect service logs |
 | `WALLET_MISSING` | The selected network has no keystore | Run `labcoat up` on Labcoat Network, or `labcoat wallet init` for another network |
 | `WALLET_LOCKED` | Passphrase is missing or incorrect | Set `LABCOAT_WALLET_PASSPHRASE` |
+| `KEYSTORE_WEAK` | Passphrase does not meet public-network safety requirements | Use a strong non-empty passphrase for signet, testnet, and mainnet keystores |
+| `WALLET_ERROR` | Wallet metadata, ownership, or signing failed | Inspect the wallet, PSBT prevouts, and expected derivation path |
+| `APPROVAL_REQUIRED` | A public-network write needs signing approval and no interactive terminal is attached | Run interactively to review each transaction, or pass `--yes` in automation |
+| `APPROVAL_DECLINED` | Signing approval was declined before broadcast | Nothing was sent; re-run when ready to approve |
+| `SIGNER_UNSUPPORTED` | The selected signer lacks a required capability | Use the keystore signer or a compatible PSBT signer |
+| `SIGNER_TIMEOUT` | An external signer did not return a PSBT in time | Sign the request file or raise `LABCOAT_PSBT_TIMEOUT_SECS` |
+| `SIGNER_MISMATCH` | External signer output does not match the requested transaction | Sign the exact PSBT without changing inputs or outputs |
 | `INSUFFICIENT_FUNDS` | Spendable BTC or single-asset token outputs cannot cover the operation | Fund and mine the wallet |
 | `RPC_REJECTED` | The endpoint refused a request without a JSON-RPC error, which is how a hosted endpoint's rate limit answers. Also reported when wallet outputs were left out of a transaction because the endpoint did not answer their Alkanes balance check: the wallet is not short of funds | Set `SUBFROST_API_KEY` for Subfrost, whose public endpoints allow 20 requests a minute, or wait a minute and retry |
 
@@ -34,6 +41,7 @@ surface `error.hint` to the operator or agent.
 | --- | --- | --- |
 | `TOOLCHAIN_MISSING` | Cargo, a Rust WebAssembly target, a WebAssembly-capable C compiler, the WASI C headers, or `protoc` are not installed | Install what the message names, then run `labcoat doctor` |
 | `COMPILE_FAILED` | Rust or Wasm compilation failed | Read stderr and run `labcoat doctor` |
+| `PACKAGE_NOT_FOUND` | The requested Cargo contract package was not discovered | Run `labcoat build` or pass a package listed in the error |
 | `TEST_FAILED` | Host or e2e tests failed, or an e2e filter matched no test | Fix the failing tests named in the output |
 | `CONTRACT_NOT_FOUND` | Name or ID could not be resolved | Run `labcoat lock show` |
 | `LOCKFILE_INVALID` | `labcoat.lock` cannot be read or parsed | Restore it from version control |

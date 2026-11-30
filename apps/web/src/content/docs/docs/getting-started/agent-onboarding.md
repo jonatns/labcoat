@@ -96,9 +96,9 @@ labcoat doctor --json
 ls /usr/include/wasm32-wasi >/dev/null   # Debian or Ubuntu only
 ```
 
-Read `result.checks`. Before the first `labcoat up`, `runtime bundle` fails
-and `wallet` warns; both are expected, and `doctor` exits non-zero because
-of them. These four must be `ok`:
+Read `result.checks`. Before the first `labcoat up`, `runtime bundle` and
+`wallet` warn (in 0.4.x, `runtime bundle` failed and exited non-zero). These
+four must be `ok`:
 
 | Check | What it is for | Package when it fails |
 | --- | --- | --- |
