@@ -163,9 +163,61 @@ h1#_top {
 }
 
 .sl-markdown-content blockquote {
-  border-inline-start: 2px solid var(--warning);
+  border-inline-start: 2px solid var(--line);
   color: var(--ink-soft);
   font-style: normal;
+}
+
+/* Starlight asides (:::note, :::tip, :::caution, :::danger): square hairline
+ * frames using the brand OKLCH semantic tokens, with text + icon cues. */
+.sl-markdown-content .starlight-aside {
+  padding: 0.9rem 1.1rem;
+  border: 1px solid var(--line-soft);
+  border-inline-start-width: 2px;
+  border-radius: 0;
+  background: var(--surface);
+  color: var(--ink-soft);
+}
+
+.sl-markdown-content .starlight-aside--note {
+  border-inline-start-color: var(--information);
+  --sl-color-asides-text-accent: var(--information);
+}
+
+.sl-markdown-content .starlight-aside--tip {
+  border-inline-start-color: var(--success);
+  --sl-color-asides-text-accent: var(--success);
+}
+
+.sl-markdown-content .starlight-aside--caution {
+  border-inline-start-color: var(--warning);
+  --sl-color-asides-text-accent: var(--warning);
+}
+
+.sl-markdown-content .starlight-aside--danger {
+  border-inline-start-color: var(--error);
+  --sl-color-asides-text-accent: var(--error);
+}
+
+.sl-markdown-content .starlight-aside__title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--sl-color-asides-text-accent);
+  font-family: var(--font-mono);
+  font-size: var(--docs-label-size);
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.sl-markdown-content .starlight-aside__content {
+  margin-top: 0.55rem;
+  font-size: 0.94rem;
+}
+
+.sl-markdown-content .starlight-aside__content a {
+  color: var(--ink);
 }
 
 /* Tables: reference pages are mostly tables, so give them the readout

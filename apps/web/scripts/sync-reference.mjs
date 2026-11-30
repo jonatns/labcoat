@@ -26,17 +26,26 @@ function runDocs(json = false) {
   return result.stdout.trim();
 }
 
-const markdown = runDocs(false).replace(/^# Labcoat[^\n]*\n+/, '');
+const rawMarkdown = runDocs(false).replace(/^# Labcoat[^\n]*\n+/, '');
+// On the website, error codes and protocol details live on dedicated Reference
+// pages so Pagefind search and readers do not hit duplicate tables. Keep
+// `labcoat docs --llm` self-contained and link out here instead.
+const webMarkdown = rawMarkdown.replace(
+  /\n## Error codes[\s\S]*?(?=\n## alkanes-rs pin\b)/,
+  `\n## Related reference\n\n- [Errors and recovery](/docs/reference/errors/) lists every stable JSON error code and first recovery step.\n- [JSON-RPC and dev signer](/docs/reference/rpc/) documents the local Labcoat Network RPC and PSBT signing methods.\n- [Protocol reference](/docs/reference/protocol/) covers cellpacks, commit/reveal envelopes, and protostone outputs.\n`,
+);
 const envelope = JSON.parse(runDocs(true));
 const generatedMarkdown = `---
 title: CLI reference
-description: Generated command, option, MCP tool, and protocol reference for Labcoat.
+description: Generated global options, commands, and MCP tool reference for Labcoat.
 editUrl: false
 ---
 
-> Generated from Labcoat ${envelope.result.version}. Run \`pnpm sync:web-reference\` from the repository root after changing CLI or MCP metadata.
+:::note[Generated reference]
+Generated from Labcoat ${envelope.result.version}. Run \`pnpm sync:web-reference\` from the repository root after changing CLI or MCP metadata. For a single self-contained terminal printout matching your installed release, run \`labcoat docs --llm\`.
+:::
 
-${markdown}
+${webMarkdown}
 `;
 const generatedJson = `${JSON.stringify(envelope, null, 2)}\n`;
 const targets = [

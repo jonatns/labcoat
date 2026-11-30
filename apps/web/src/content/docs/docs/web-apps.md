@@ -289,79 +289,143 @@ secondaryheight`.
 
 ### Proxy the local RPC endpoint
 
-For Labcoat Network, forward `/rpc` to the URL from `labcoat up`. For
-example, if you generated into `web/src/generated/web`, add this to
-`web/next.config.ts`:
-
-```ts
-import type { NextConfig } from 'next';
-import { MANIFEST } from './src/generated/web/manifest';
-
-const config: NextConfig = {
-  async rewrites() {
-    return [{ source: '/rpc', destination: MANIFEST.rpcUrl }];
-  },
-};
-
-export default config;
-```
-
-Start Next.js with `npm run dev -- --hostname localhost` when using
-the dev wallet. For a private upstream URL, use the server-side route below.
-
-### Reach Subfrost from a browser
-
-A page cannot call Subfrost's endpoints directly. They answer a CORS
-preflight, but the response to the request itself carries no
-`Access-Control-Allow-Origin` header, so the browser blocks it and the client
-throws `RPC_UNREACHABLE`. Serve a same-origin path and create the client
-with that path. When `labcoat generate web` sets the manifest's `rpcUrl` to
-`/rpc` for a private endpoint, set `LABCOAT_RPC_TARGET` to the full upstream
-URL in the app server's environment. In a Next.js app:
-
-```ts
-// app/rpc/route.ts
-import { MANIFEST } from '@/generated/web/manifest';
-
-export async function POST(request: Request) {
-  const rpcUrl = process.env.LABCOAT_RPC_TARGET ?? MANIFEST.rpcUrl;
-  const target = URL.canParse(rpcUrl) ? new URL(rpcUrl) : null;
-  if (!target || !['http:', 'https:'].includes(target.protocol)) {
-    return new Response('Set LABCOAT_RPC_TARGET to the upstream RPC URL', { status: 500 });
-  }
-
-  const headers = new Headers({ 'content-type': 'application/json' });
-  const key = process.env.SUBFROST_API_KEY;
-  const subfrost = target.hostname === 'subfrost.io' || target.hostname.endsWith('.subfrost.io');
-  if (key && subfrost) headers.set('x-subfrost-api-key', key);
-  if (target.username || target.password) {
-    const user = decodeURIComponent(target.username);
-    const password = decodeURIComponent(target.password);
-    headers.set('authorization', 'Basic ' + Buffer.from(user + ':' + password).toString('base64'));
-    target.username = '';
-    target.password = '';
-  }
-
-  const upstream = await fetch(target, {
-    method: 'POST',
-    headers,
-    body: await request.text(),
-    redirect: 'manual',
-  });
-
-  const answer = new Headers({ 'content-type': 'application/json' });
-  const retryAfter = upstream.headers.get('retry-after');
-  if (retryAfter !== null) answer.set('retry-after', retryAfter);
-  return new Response(upstream.body, { status: upstream.status, headers: answer });
-}
-```
+Browsers cannot call `http://127.0.0.1:18443` or `subfrost.io` directly from
+your app origin because neither serves browser CORS headers. Forward a
+same-origin `/rpc` route from your app server instead, and point the client at
+it:
 
 ```ts
 const labcoat = createClient({ rpc: '/rpc' });
 ```
 
-For Vite, a dev proxy at `server.proxy['/rpc']` can forward the same path.
-The manifest's `rpcDialect` still applies when the browser uses `/rpc`.
+**Vite** (`vite.config.ts`, local Labcoat Network):
+
+```ts
+import { defineConfig } from 'vite';
+import { MANIFEST } from './src/labcoat/manifest';
+
+export default defineConfig({
+  server: {
+    host: 'localhost',
+    proxy: {
+      '/rpc': {
+        target: MANIFEST.rpcUrl,
+        changeOrigin: true,
+        rewrite: () => '/',
+      },
+    },
+  },
+});
+```
+
+**Next.js App Router:** Use the single `/rpc` route handler below—it works for
+both Labcoat Network and hosted endpoints like Subfrost with no throwaway
+rewrite config.
+
+### Reach Subfrost from a browser
+
+Subfrost's endpoints omit `Access-Control-Allow-Origin` on JSON-RPC responses
+and require `X-Subfrost-Api-Key` to avoid the 20 req/min public limit. Keep the
+key on the server and restrict forwarded methods to what the generated client
+uses.
+
+This Next.js App Router route (`src/app/rpc/route.ts`) works identically for
+Labcoat Network, Subfrost signet/mainnet, and private upstreams via
+`LABCOAT_RPC_TARGET`:
+
+```ts
+// src/app/rpc/route.ts
+import { MANIFEST } from '@/labcoat/manifest';
+
+const PUBLIC_METHODS = new Set([
+  'metashrew_height',
+  'metashrew_view',
+  'esplora_address::utxo',
+  'esplora_tx::hex',
+  'esplora_tx::status',
+  'gettxout',
+  'sendrawtransaction',
+]);
+
+const LOCAL_METHODS = new Set([
+  'secondaryheight',
+  'secondaryview',
+  'gettxout',
+  'sendrawtransaction',
+  'generatetoaddress',
+  'labcoat_dev_addresses',
+  'labcoat_dev_sign_psbt',
+]);
+
+function isAllowedPayload(payload: unknown, allowed: Set<string>): boolean {
+  const calls = Array.isArray(payload) ? payload : [payload];
+  return (
+    calls.length > 0 &&
+    calls.every(
+      (item) =>
+        typeof item === 'object' &&
+        item !== null &&
+        typeof (item as { method?: unknown }).method === 'string' &&
+        allowed.has((item as { method: string }).method),
+    )
+  );
+}
+
+export async function POST(request: Request) {
+  const rpcUrl = process.env.LABCOAT_RPC_TARGET ?? MANIFEST.rpcUrl;
+  let target: URL;
+  try {
+    target = new URL(rpcUrl);
+  } catch {
+    return new Response('Set LABCOAT_RPC_TARGET to the upstream RPC URL', { status: 500 });
+  }
+
+  const body = await request.text();
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(body);
+  } catch {
+    return new Response('Invalid JSON-RPC payload', { status: 400 });
+  }
+
+  const isLocal = MANIFEST.rpcDialect === 'labcoat';
+  if (!isAllowedPayload(parsed, isLocal ? LOCAL_METHODS : PUBLIC_METHODS)) {
+    return new Response('RPC method not permitted', { status: 403 });
+  }
+
+  const headers = new Headers({ 'content-type': 'application/json' });
+  const origin = request.headers.get('origin');
+  if (isLocal && origin) headers.set('origin', origin);
+
+  const isSubfrost =
+    target.hostname === 'subfrost.io' || target.hostname.endsWith('.subfrost.io');
+  if (isSubfrost && process.env.SUBFROST_API_KEY) {
+    headers.set('x-subfrost-api-key', process.env.SUBFROST_API_KEY);
+  }
+
+  const upstream = await fetch(target, {
+    method: 'POST',
+    headers,
+    body,
+    redirect: 'manual',
+  });
+
+  const responseHeaders = new Headers({ 'content-type': 'application/json' });
+  const retryAfter = upstream.headers.get('retry-after');
+  if (retryAfter) responseHeaders.set('retry-after', retryAfter);
+
+  return new Response(upstream.body, {
+    status: upstream.status,
+    headers: responseHeaders,
+  });
+}
+```
+
+Start Next.js bound to loopback (`npm run dev -- --hostname localhost`) when
+using the local dev wallet so `Origin` checks pass and LAN hosts cannot reach
+your local regtest signer. If your private upstream URL embeds HTTP Basic Auth
+credentials (`https://user:pass@...`), strip `target.username`/`target.password`
+and send an `Authorization: Basic ...` header before calling `fetch`.
 
 ### Subfrost's request limit
 
@@ -471,7 +535,7 @@ const wallet = await labcoat.connect();
 
 `labcoat up` funds the built-in wallet. Open the app at
 `http://localhost:<port>` so the
-[dev signer](/docs/labcoat-network/#dev-signer) can sign. The dev wallet
+[dev signer](/docs/reference/rpc/#dev-signer) can sign. The dev wallet
 mines a block after broadcasting. For a local approve or reject flow,
 use `labcoat.connect({ approve: true })`.
 

@@ -1,61 +1,186 @@
 ---
 title: Wallet integrations
-description: Connect a wallet to the generated Labcoat client, prepare and sign PSBTs separately, and verify your wallet flow on signet.
+description: Connect the dev wallet, built-in browser adapters, wallet libraries, or external PSBT signers to the generated Labcoat client.
 ---
 
-Choose and connect a wallet in your app, then pass it to the
-[generated web client](/docs/web-apps/#connect-a-wallet) as a
-`LabcoatWallet`. On Labcoat Network, `labcoat.connect()` gives you the
-dev wallet. For an installed browser wallet, use a
-[named adapter](/docs/web-apps/#built-in-extension-adapters) or wrap the
-wallet library your app already uses.
+Every write on the [generated web client](/docs/web-apps/#send-transactions)
+takes a `LabcoatWallet`. Pick the integration path that fits your app:
 
-## Wallet interface
+| Scenario | Recommended path | Extra packages |
+| --- | --- | --- |
+| Local development on Labcoat Network | `await labcoat.connect()` (dev wallet) | None |
+| Browser extensions (UniSat, Xverse, OKX, Leather, Subfrost) | Built-in adapters via `labcoat.availableWallets()` + `labcoat.connect({ wallet })` | None |
+| App already uses a Bitcoin wallet kit | Wrap LaserEyes or Sats Connect in `LabcoatWallet` | `@omnisat/lasereyes` or `sats-connect` |
+| Hardware wallet, QR signer, or server-assisted flow | Split `prepare` + `broadcast`, or wrap Subfrost remote signing | None |
 
-A `LabcoatWallet` has a display `name`, a `getAccounts()` method that
-returns the selected account's addresses, and a `signPsbt(request)` method.
+## Built-in wallets and a wallet picker
 
-- `getAccounts()` runs before each write. Return the current addresses.
-  If the wallet keeps separate addresses, label them `purpose: 'payment'`
-  and `purpose: 'ordinals'`. A signer can omit `publicKey`.
-- `signPsbt({ psbt, inputs, summary })` receives a base64 PSBT, the inputs
-  to sign and their addresses, and a human-readable transaction summary.
-  Return `{ psbt }` with the signed PSBT in base64 or hex, or `{ hex }`
-  with the finished transaction. Ask the wallet to sign and let Labcoat
-  broadcast. Map a declined prompt to `WalletRejectedError`.
+The generated client includes the local **dev wallet** and zero-dependency
+adapters for five browser extensions (`unisat`, `xverse`, `okx`, `leather`,
+`subfrost`).
 
-Pass the wallet to a write or set it once in `createClient({ wallet })`.
-Signing can take as long as the wallet needs. The confirmation timeout
-starts later, when the app calls `tx.wait()`.
+`labcoat.availableWallets()` returns the IDs available in the current browser
+and network (`['dev']` on Labcoat Network, plus any installed extensions on
+public networks). `connect()` never guesses a wallet on a public network—your
+UI lets the user pick one:
 
-## Wallet recipes
+```tsx
+'use client';
 
-Use the recipe for the library your app uses. The examples import from
-`./generated/web/`. Adjust those paths to your generated directory.
+import { useEffect, useState } from 'react';
+import {
+  WalletRejectedError,
+  type BrowserWalletId,
+  type LabcoatWallet,
+} from '@/labcoat/client';
+import { labcoat } from '@/lib/labcoat';
+
+type WalletOption = 'dev' | BrowserWalletId;
+
+export function WalletPicker({
+  wallet,
+  onChange,
+}: {
+  wallet: LabcoatWallet | null;
+  onChange: (wallet: LabcoatWallet | null, address: string | null) => void;
+}) {
+  const [options, setOptions] = useState<WalletOption[]>([]);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setOptions(labcoat.availableWallets());
+  }, []);
+
+  async function select(id: WalletOption) {
+    setError(null);
+    try {
+      const next =
+        id === 'dev'
+          ? await labcoat.connect({ approve: true })
+          : await labcoat.connect({ wallet: id });
+      const accounts = await next.getAccounts();
+      onChange(next, accounts[0]?.address ?? null);
+    } catch (err) {
+      if (err instanceof WalletRejectedError) {
+        setError('Connection declined in wallet.');
+        return;
+      }
+      setError(err instanceof Error ? err.message : 'Could not connect wallet.');
+    }
+  }
+
+  if (wallet) {
+    return (
+      <button type="button" onClick={() => onChange(null, null)}>
+        Disconnect {wallet.name}
+      </button>
+    );
+  }
+
+  if (options.length === 0) {
+    return <p>No supported Bitcoin wallet extension detected.</p>;
+  }
+
+  return (
+    <div>
+      {options.map((id) => (
+        <button key={id} type="button" onClick={() => select(id)}>
+          Connect {id === 'dev' ? 'Labcoat dev wallet' : id}
+        </button>
+      ))}
+      {error && <p role="alert">{error}</p>}
+    </div>
+  );
+}
+```
+
+### Built-in adapter notes
+
+| Adapter ID | Notes |
+| --- | --- |
+| `dev` | Labcoat Network only. Auto-mines after broadcast unless `mine: false`; pass `approve: true` to test an in-page approve/reject dialog. |
+| `unisat`, `xverse`, `okx`, `leather` | Verify the extension is switched to the manifest's network before signing. The client spends Taproot and native SegWit (P2WPKH) outputs; if a wallet uses nested SegWit for payment, fund its Taproot address for fees. |
+| `subfrost` | Reports the selected Taproot address. Maps extension cancellations to `WalletRejectedError` and 60-second request timeouts to `WALLET_ERROR`. Allows fee increases only when taken from change; if the extension adds an input or output, the client rejects the signed transaction—prepare again with a higher `feeRate`. |
+
+## The `LabcoatWallet` interface
+
+Any object implementing these three required members works anywhere the client
+accepts `{ wallet }` (or as the default in `createClient({ wallet })`):
+
+```ts
+export interface WalletAccount {
+  address: string;
+  publicKey?: string; // 33-byte compressed hex, or 32-byte x-only hex for Taproot
+  purpose?: 'payment' | 'ordinals'; // omit when one address holds both BTC and Alkanes
+}
+
+export interface SignPsbtRequest {
+  psbt: string; // base64 BIP-174 PSBT with witnessUtxo on every input
+  inputs: { index: number; address: string }[];
+  summary: TransactionSummary;
+}
+
+export type SignedTransaction = { psbt: string } | { hex: string };
+
+export interface LabcoatWallet {
+  readonly name: string;
+  getAccounts(): Promise<WalletAccount[]>;
+  signPsbt(request: SignPsbtRequest): Promise<SignedTransaction>;
+  readonly raisesFee?: boolean;
+  afterBroadcast?(txid: string): Promise<void>;
+}
+```
+
+Implementation rules:
+
+- **`getAccounts()` runs before every write.** Return the account currently
+  selected in the wallet, not a stale snapshot from page load. Label separate
+  BTC and asset addresses as `purpose: 'payment'` and `purpose: 'ordinals'`.
+- **Sign only; let Labcoat broadcast.** Return `{ psbt }` (base64 or hex,
+  finalized or not) or `{ hex }` (finished raw transaction).
+- **Map user cancellations to `WalletRejectedError`.** Signing has no client
+  timeout; the confirmation timeout starts only when your app calls `tx.wait()`.
+
+## Wrapping wallet libraries
+
+If your app already manages wallet state with a Bitcoin wallet library, wrap
+its connected account and `signPsbt` call into a `LabcoatWallet`. Adjust the
+import path (`@/labcoat/client`) to match your `--out-dir`.
 
 ### LaserEyes
 
-This React hook wraps the app’s connected wallet into a `LabcoatWallet`.
-It uses the `useLaserEyes` API from `@omnisat/lasereyes` 0.0.163.
+Wraps `useLaserEyes` from `@omnisat/lasereyes` (`0.0.163`):
 
 ```ts
 import { useMemo } from 'react';
 import { useLaserEyes } from '@omnisat/lasereyes';
-import { LabcoatClientError, WalletRejectedError } from './generated/web/client';
-import type { LabcoatWallet, WalletAccount } from './generated/web/client';
+import {
+  LabcoatClientError,
+  WalletRejectedError,
+  type LabcoatWallet,
+  type WalletAccount,
+} from '@/labcoat/client';
 
-/** The wallet connected through LaserEyes; null until one is. */
 export function useLabcoatWallet(): LabcoatWallet | null {
-  const { connected, provider, address, publicKey, paymentAddress, paymentPublicKey, signPsbt } =
-    useLaserEyes();
+  const {
+    connected,
+    provider,
+    address,
+    publicKey,
+    paymentAddress,
+    paymentPublicKey,
+    signPsbt,
+  } = useLaserEyes();
+
   return useMemo(() => {
-    // `connected` can turn true a moment before the address is there.
-    if (!connected || address === '') return null;
+    if (!connected || !address) return null;
+
     return {
       name: provider ?? 'LaserEyes',
       async getAccounts() {
-        // One address does both jobs in UniSat and OKX; Xverse and Leather keep two.
-        if (paymentAddress === '' || paymentAddress === address) return [{ address, publicKey }];
+        if (!paymentAddress || paymentAddress === address) {
+          return [{ address, publicKey }];
+        }
         const accounts: WalletAccount[] = [
           { address, publicKey, purpose: 'ordinals' },
           { address: paymentAddress, publicKey: paymentPublicKey, purpose: 'payment' },
@@ -69,14 +194,14 @@ export function useLabcoatWallet(): LabcoatWallet | null {
           broadcast: false,
           inputsToSign: inputs,
         }).catch((error: unknown) => {
-          // LaserEyes rethrows whatever the wallet threw, which need not be an Error.
           const { code, message } = (error ?? {}) as { code?: unknown; message?: unknown };
           if (code === 4001 || /reject|cancel|denied/i.test(String(message))) {
             throw new WalletRejectedError(provider ?? 'LaserEyes', String(message));
           }
           throw error;
         });
-        if (signed?.signedPsbtHex === undefined) {
+
+        if (!signed?.signedPsbtHex) {
           throw new LabcoatClientError('WALLET_ERROR', 'the wallet returned no signed transaction');
         }
         return { psbt: signed.signedPsbtHex };
@@ -86,79 +211,78 @@ export function useLabcoatWallet(): LabcoatWallet | null {
 }
 ```
 
-The hook returns a new wallet when the account changes, so a write always
-uses the current one. Mount `LaserEyesProvider` outside React's `StrictMode`
-in development: the second mount disposes the client the first one made, and
-`connect` then does nothing. LaserEyes has no regtest for Xverse (it asks the
-wallet to switch to mainnet), so on Labcoat Network use the dev wallet. The
-0.1 pre-release (`@omnisat/lasereyes-core@next`,
-which [lasereyes.build](https://www.lasereyes.build/docs) documents) replaces
-this hook with `useAccount` and `useSignPsbt`; the wallet is built the same
-way from those.
+:::note[LaserEyes tips]
+Mount `LaserEyesProvider` outside React `StrictMode` in development (StrictMode's
+double mount disposes the first client). On Labcoat Network, use the built-in
+dev wallet rather than LaserEyes Xverse regtest. If you use the `@omnisat/lasereyes-core@next`
+0.1 pre-release, wire the same `LabcoatWallet` shape from `useAccount` and
+`useSignPsbt`.
+:::
 
 ### Sats Connect
 
-This adapter uses `sats-connect` 4.2.
+Wraps `sats-connect` (`4.2+`):
 
 ```ts
 import Wallet, { AddressPurpose, RpcErrorCode } from 'sats-connect';
-import { LabcoatClientError, WalletRejectedError } from './generated/web/client';
-import type { LabcoatWallet, WalletAccount } from './generated/web/client';
+import {
+  LabcoatClientError,
+  WalletRejectedError,
+  type LabcoatWallet,
+  type WalletAccount,
+} from '@/labcoat/client';
 
-const name = 'Sats Connect';
+const NAME = 'Sats Connect';
 
-function failure(error: { code: number; message: string }): LabcoatClientError {
+function mapError(error: { code: number; message: string }): LabcoatClientError {
   return error.code === RpcErrorCode.USER_REJECTION
-    ? new WalletRejectedError(name, error.message)
-    : new LabcoatClientError('WALLET_ERROR', `${name}: ${error.message}`);
+    ? new WalletRejectedError(NAME, error.message)
+    : new LabcoatClientError('WALLET_ERROR', `${NAME}: ${error.message}`);
 }
 
 export const satsConnectWallet: LabcoatWallet = {
-  name,
+  name: NAME,
   async getAccounts() {
-    const response = await Wallet.request('wallet_connect', {
+    const res = await Wallet.request('wallet_connect', {
       addresses: [AddressPurpose.Ordinals, AddressPurpose.Payment],
     });
-    if (response.status === 'error') throw failure(response.error);
+    if (res.status === 'error') throw mapError(res.error);
+
     const accounts: WalletAccount[] = [];
-    for (const { address, publicKey, purpose } of response.result.addresses) {
-      if (purpose === AddressPurpose.Ordinals) accounts.push({ address, publicKey, purpose: 'ordinals' });
-      if (purpose === AddressPurpose.Payment) accounts.push({ address, publicKey, purpose: 'payment' });
+    for (const { address, publicKey, purpose } of res.result.addresses) {
+      if (purpose === AddressPurpose.Ordinals) {
+        accounts.push({ address, publicKey, purpose: 'ordinals' });
+      } else if (purpose === AddressPurpose.Payment) {
+        accounts.push({ address, publicKey, purpose: 'payment' });
+      }
     }
     return accounts;
   },
   async signPsbt({ psbt, inputs }) {
     const signInputs: Record<string, number[]> = {};
-    for (const { index, address } of inputs) (signInputs[address] ??= []).push(index);
-    const response = await Wallet.request('signPsbt', { psbt, signInputs, broadcast: false });
-    if (response.status === 'error') throw failure(response.error);
-    return { psbt: response.result.psbt };
+    for (const { index, address } of inputs) {
+      (signInputs[address] ??= []).push(index);
+    }
+    const res = await Wallet.request('signPsbt', { psbt, signInputs, broadcast: false });
+    if (res.status === 'error') throw mapError(res.error);
+    return { psbt: res.result.psbt };
   },
 };
 ```
 
-The first `Wallet.request` opens Sats Connect's own wallet selector, which
-lists the wallets installed in the page that speak its protocol, and
-remembers the choice. The adapter requests the current accounts before each
-write.
-
-`response.result.network.bitcoin.name` is the network the wallet is on
-(`'Mainnet'`, `'Signet'`, ...); compare it with `labcoat.network` if you want
-to say so before the client refuses the address.
+You can also inspect `res.result.network.bitcoin.name` (`'Mainnet'`, `'Signet'`)
+against `labcoat.network` to prompt users on the wrong network before signing.
 
 ### Subfrost remote signing
 
-Subfrost's [remote signing reference](https://docs.subfrost.io/api-reference/guides/walletconnect)
-describes a phone pairing flow. Display the returned `pairingUri` and
-`pairingCode`, then wait for `accepted` to resolve with the session. The
-example wraps that session. It was type-checked against the session interface.
+For phone-paired signing sessions following Subfrost's
+[remote signing reference](https://docs.subfrost.io/api-reference/guides/walletconnect),
+wrap the accepted session:
 
 ```ts
-import { WalletRejectedError } from './generated/web/client';
-import type { LabcoatWallet } from './generated/web/client';
-import { base64ToBytes, bytesToHex } from './generated/web/transaction';
+import { WalletRejectedError, type LabcoatWallet } from '@/labcoat/client';
+import { base64ToBytes, bytesToHex } from '@/labcoat/transaction';
 
-/** What a paired session answers, per Subfrost's remote signing reference. */
 interface SubfrostSession {
   getAccounts(): Promise<string[]>;
   signPsbt(psbtHex: string, addresses?: string[]): Promise<string>;
@@ -168,7 +292,6 @@ export function subfrostRemoteWallet(session: SubfrostSession): LabcoatWallet {
   const name = 'Subfrost';
   return {
     name,
-    // The paired wallet reports addresses and no public keys.
     getAccounts: async () => (await session.getAccounts()).map((address) => ({ address })),
     async signPsbt({ psbt, inputs }) {
       const addresses = [...new Set(inputs.map((input) => input.address))];
@@ -185,89 +308,49 @@ export function subfrostRemoteWallet(session: SubfrostSession): LabcoatWallet {
 }
 ```
 
-The pairing service can wait up to five minutes for the phone. Check which
-networks the paired wallet supports before using this flow.
-
 ## Prepare and broadcast separately
 
-Use `prepare` and `broadcast` when a separate device or process signs the
-transaction. The app keeps the prepared transaction while it waits for the
-signed PSBT.
+When a hardware device, QR signer, or external service signs the PSBT out of
+band, split a write into `prepare` and `broadcast`:
 
 ```ts
-const prepared = await counter.prepare.increment({ accounts: [{ address, publicKey }], feeRate: 2 });
+const prepared = await counter.prepare.increment({
+  accounts: [{ address, publicKey }],
+  feeRate: 2,
+});
 
-// prepared.psbt is the unsigned PSBT (base64); prepared.inputs and
-// prepared.summary say what to sign and what it does.
-const signed = await showQrAndWaitForSignature(prepared.psbt);
+// Send prepared.psbt (base64) to your external signer.
+// prepared.inputs and prepared.summary describe what will be signed.
+const signedPsbt = await signExternally(prepared.psbt);
 
-const tx = await labcoat.broadcast(prepared, { psbt: signed });
-await tx.wait();
+const tx = await labcoat.broadcast(prepared, { psbt: signedPsbt });
+const receipt = await tx.wait();
 ```
 
-`prepare` has the methods and options `write` has, and takes `accounts` in
-place of a `wallet`. It simulates the call, chooses the outputs to spend, and
-returns without asking anyone to sign. `broadcast` takes the PSBT with its
-inputs signed (`{ psbt }`, base64 or hex, finalized or not) or the finished
-transaction (`{ hex }`), and resolves with what a write resolves with.
-`write` is these two calls with `wallet.signPsbt` between them.
+`prepare` simulates the call, selects UTXOs, and builds the unsigned PSBT
+without prompting a wallet. `broadcast` verifies that the signed transaction
+matches `prepared` before sending it (`allowFeeChange: true` permits wallets
+that raise the fee solely by reducing change, capped at 100,000 sats).
 
-The outputs a prepared transaction spends are not reserved. If one is spent
-before the signature comes back, the broadcast fails with the node's error;
-prepare again.
-
-`broadcast` verifies the signed transaction against the prepared one. To
-let a wallet raise the fee by reducing only the change output, pass
-`{ allowFeeChange: true }` to `broadcast` or set `raisesFee: true` on a
-`LabcoatWallet`. The client caps the total fee at 100,000 sats. `tx.fee`
-reports the actual fee.
+UTXOs chosen by `prepare` are not locked. If one is spent before the signature
+returns, `broadcast` fails with the node's error—call `prepare` again.
 
 ## Check a browser wallet on signet
 
-Run these checks with the wallet and account your app uses:
+Before releasing a signet app, verify these five flows against your target
+wallet extension:
 
-1. [Deploy to signet](/docs/deploy-to-signet/), generate the signet client,
-   and [configure the app's RPC route](/docs/web-apps/#reach-subfrost-from-a-browser).
-2. Switch the wallet to signet and fund its taproot address with signet coins.
-   Connect it from the app. Check that the app displays the expected account.
-3. Start a write with an explicit fee rate. Inspect the fee and outputs in
-   the wallet, then decline the signature. Confirm that the app handles the
-   rejection and produces no transaction ID.
-4. Repeat the write and approve it. Check the transaction ID in a signet
-   explorer and wait for the Alkanes index to return the call's result.
-   The client can skip status events it never observes.
-5. Switch accounts and verify the next transaction spends from the new
-   account. If the app accepts Alkane inputs, verify the outputs preserve
-   the other assets.
-
-The Labcoat repository includes a test page that runs the recipes from this
-guide. Run it from the checkout with a built `labcoat` binary:
-
-```bash
-./scripts/tests/generate-web-wallet-check.sh
-./scripts/tests/generate-web-wallet-check.sh signet <counter-id>
-```
-
-The first command starts Labcoat Network. Open the URL it prints with
-`?sim=unisat,xverse` to use stand-in extension providers that sign with
-the dev wallet. The second command uses a deployed signet counter and
-your browser's wallet. If the manifest contains `/rpc`, set
-`LABCOAT_RPC_TARGET` to the upstream URL in the server environment.
-
-The built-in UniSat adapter has signed a real signet transaction by hand.
-The LaserEyes and Sats Connect recipes ran the actual libraries on Labcoat
-Network with stand-in providers. This verifies the library calls and the
-local transaction flow. The other wallet paths, including Subfrost remote
-signing, still need a signing run on a real wallet.
-
-## Built-in Subfrost adapter
-
-The extension reports the selected taproot address. It uses the same
-error for declined prompts and other failures, which the adapter reports
-as `WalletRejectedError`. The adapter reports a 60-second request timeout
-as `WALLET_ERROR`.
-
-The adapter accepts fee increases that come only from reducing change.
-When the extension adds an input or output, the client rejects the signed
-transaction. Prepare again with a fee rate the wallet accepts. These fee
-paths have been tested with a stand-in signer.
+1. **Generate and proxy:** [Deploy to signet](/docs/deploy-to-signet/), run
+   `labcoat --network signet generate web`, and configure your server's
+   [`/rpc` route](/docs/web-apps/#reach-subfrost-from-a-browser) with
+   `SUBFROST_API_KEY`.
+2. **Connect and match network:** Switch the extension to signet, fund its
+   Taproot address, connect from the app, and confirm the displayed address.
+3. **Decline a signature:** Trigger a write with an explicit `feeRate`, inspect
+   the fee and outputs in the wallet prompt, and click Reject. Confirm your UI
+   catches `WalletRejectedError` and sends no transaction.
+4. **Approve and confirm:** Repeat the write, approve it, and verify `tx.wait()`
+   resolves with the decoded return value once the signet block is indexed.
+5. **Switch accounts and preserve assets:** Switch accounts in the extension
+   and confirm the next write spends from the new account. If your contract
+   takes Alkane inputs, verify unrelated Alkanes stay untouched.

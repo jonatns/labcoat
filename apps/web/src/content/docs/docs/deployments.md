@@ -38,9 +38,9 @@ Each step in the plan has one status:
 | `pending` | Runs on the next `deploy`. The plan says what it will do: `create`, `clone`, `replace`, `call`, `rerun`, `update`, or `check`. |
 | `complete` | Already ran with this definition; skipped. |
 | `conflict` | Ran with a different definition, or references a contract that was since replaced. Deploy refuses until you resolve it. See [Steps run once](#steps-run-once). |
-| `adopt` | A reserved id already holds matching code with no record; deploy records it without redeploying. |
+| `adopt` | A reserved ID already holds matching code with no record; deploy records it without redeploying. |
 | `interrupted` | A transaction is awaiting an execution trace, or the previous deploy stopped before it could prepare the reveal. |
-| `blocked` | Cannot proceed, for example because a reserved id holds different code, or a step deployed on its own references one that has not run. |
+| `blocked` | Cannot proceed, for example because a reserved ID holds different code, or a step deployed on its own references one that has not run. |
 
 Deploying an unchanged script a second time is a no-op. Every new project
 includes a `deploy.rs` that deploys its Counter contract.
@@ -106,7 +106,7 @@ handle; `token.id()` is a reference Labcoat resolves when the step that needs
 it runs. Labcoat runs the script to read the steps, shows the plan, and only
 then signs anything. A script therefore cannot read a step's result and react
 to it: anything that depends on what the chain returns belongs in
-[end-to-end tests](#end-to-end-tests) or your application.
+[end-to-end tests](/docs/testing/#end-to-end-tests) or your application.
 
 Steps run in the order they are declared, and a step can reference only steps
 declared before it, so there is no dependency order to work out.
@@ -145,9 +145,9 @@ d.contract("token", "my-token")
     .arg("supply", 100);       // named args, matched to ABI parameter names
 ```
 
-- **`reserve(n)`** deploys to the predictable id `4:n`, which later steps can
+- **`reserve(n)`** deploys to the predictable ID `4:n`, which later steps can
   reference before the deploy runs. Without it the contract gets the next free
-  id `2:n`, known after the deploy.
+  ID `2:n`, assigned at deploy.
 - **`init(method)`** names the initializer the deploy transaction calls.
   Without it, Labcoat uses the ABI's opcode-0 constructor.
 - **`arg(name, value)`** passes a named argument; `positional(value)` passes
@@ -208,9 +208,9 @@ edited afterwards.
 
 **On Labcoat Network**, where the chain is local and disposable, `labcoat
 deploy` redeploys an edited contract, redeploys whatever references it, and
-runs the affected calls again. Each new instance has a new id and empty
+runs the affected calls again. Each new instance has a new ID and empty
 storage. The plan shows these steps as pending before you deploy. An edited
-contract with a reserved id cannot redeploy, because the id is taken: give it
+contract with a reserved ID cannot redeploy, because the ID is taken: give it
 another number or run `labcoat reset`.
 
 **On every other network**, editing a pinned step after it ran makes the plan
@@ -277,7 +277,7 @@ labcoat import market 2:118
 ```
 
 Import compares the deployed contract's ABI with the step's local build,
-records the id as that step's instance, and broadcasts nothing. For a proxy or
+records the ID as that step's instance, and broadcasts nothing. For a proxy or
 beacon, include the reveal transaction ID so Labcoat can recover its auth
 token. Labcoat also looks for that transaction ID in a previous attempt or
 in `labcoat.lock`.
@@ -401,9 +401,11 @@ sends the first write when the current value is unknown. The standard
 `d.proxy` uses the implementation argument recorded at deployment until it
 has a successful write. A beacon's setting reads the chain.
 
-Labcoat cannot check that a new implementation's storage layout is compatible
-with the old one. Test an upgrade on Labcoat Network before deploying it to a
-shared network.
+:::caution[Storage compatibility]
+Labcoat cannot verify that a new implementation's storage layout is compatible
+with the previous one. Always test an upgrade on Labcoat Network before
+upgrading on a shared network.
+:::
 
 ## The run file
 
@@ -445,65 +447,12 @@ tests or your application.
 
 ## End-to-end tests
 
-```bash
-labcoat test --e2e
-labcoat test --e2e covered_call --no-reset
-```
+`labcoat test --e2e` starts an isolated Labcoat Network under `.labcoat/e2e/`,
+runs `deploy.rs` from scratch, and executes the `#[ignore]`d tests in
+`tests/e2e.rs` without touching your working chain or deployment records.
 
-`labcoat test --e2e` starts the project's e2e network on a fresh chain,
-deploys `deploy.rs`, runs the `#[ignore]`d tests in `tests/e2e.rs`, and stops
-the network again. Pass a test-name filter to run a subset, and `--no-reset`
-to keep the chain the previous run left. E2e runs refuse any shared network.
-
-The e2e network is the project's own, apart from the Labcoat Network that
-`labcoat up` starts. It lives under the project's ignored `.labcoat/e2e/`
-directory with its own chain, port, wallet, and deployment records
-(`labcoat.lock`, `deployments/`, and durable state), so a run never resets
-the chain you are working on or replaces the record of what you deployed
-there, and two projects can run their e2e tests at the same time. The tests,
-and every `labcoat` command they run, reach it through `LABCOAT_DATA_HOME`,
-`LABCOAT_RPC_PORT`, `LABCOAT_RPC_URL`, and `LABCOAT_RECORDS_DIR`, which
-`labcoat test --e2e` sets. `labcoat test --e2e --json` reports the paths
-under `result.network`.
-
-The tests are built, and the filter is checked, before the network starts. A
-filter that matches no test fails with `TEST_FAILED` instead of passing with
-nothing run.
-
-```rust
-use labcoat_test::e2e::{Call, E2e};
-
-#[test]
-#[ignore = "network e2e — run with `labcoat test --e2e`"]
-fn counter_increments_across_wallets() {
-    let e2e = E2e::from_env().unwrap();
-    let counter = e2e.contract("counter").unwrap();
-    assert_eq!(e2e.simulate_uint(&counter, "get_count", &[]).unwrap(), 0);
-
-    // A disposable wallet funded from the faucet.
-    let alice = e2e.wallet("alice", 1.0).unwrap();
-    e2e.call(Call::new(&counter, "increment").wallet(&alice))
-        .unwrap()
-        .success()
-        .unwrap();
-    assert_eq!(e2e.simulate_uint(&counter, "get_count", &[]).unwrap(), 1);
-}
-```
-
-`e2e.contract` resolves the name of any contract or external step,
-`e2e.created` returns an Alkane a deploy created (an auth token, for
-example), `e2e.wallet` creates funded wallets for multi-party flows, and
-`Call` and `Deploy` builders cover inputs, recipients, pointers, and edicts.
-For a contract behind a proxy, `Call::abi` and `e2e.simulate_uint_via` name
-the implementation whose methods you are calling.
-
-Two complete examples:
-
-- [covered-call](https://github.com/jonatns/labcoat/tree/main/docs/examples/covered-call):
-  a four-step deployment with an external reference and a two-wallet protocol
-  test.
-- [upgradeable-counter](https://github.com/jonatns/labcoat/tree/main/docs/examples/upgradeable-counter):
-  a contract behind a beacon proxy.
+See [Testing](/docs/testing/#end-to-end-tests) for the full `labcoat test --e2e`
+workflow, `labcoat_test::e2e::E2e` helpers, and complete examples.
 
 ## Public networks
 

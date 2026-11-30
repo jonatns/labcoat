@@ -3,15 +3,17 @@ title: Deployment state
 description: Keep a durable, per-environment history of every deployment and detect reset chains before broadcasting.
 ---
 
-`labcoat.lock` records the active id for each contract on each network. A
+`labcoat.lock` records the active ID for each contract on each network. A
 redeploy replaces the previous entry. Durable state adds what the lockfile
 cannot hold: an append-only history of every instance, a chain identity, and
 safe concurrent access.
 
+:::note[Local development scope]
 Durable state is opt-in and currently intended for local development. It is
 not yet shared, remote, or mainnet-ready state. For a side-by-side comparison
 with `labcoat.lock` and `deployments/<network>.json`, see
 [Deployment state files](/docs/projects-configuration/#deployment-state-files).
+:::
 
 ## Enable it
 
