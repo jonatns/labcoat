@@ -96,31 +96,9 @@ See [Deployment scripts](/docs/deployments/).
 **One release unit.** Each `cli-vX.Y.Z` release ships the CLI, its exact
 Labcoat Network runtime, and the matching `labcoat-test` harness together.
 After upgrading the CLI, run `labcoat upgrade` in each project. See
-[Stability and releases](/docs/reference/stability/).
-
-## New in 0.3.0
-
-- [Deployment scripts](/docs/deployments/) with `deploy.rs`, `plan`, `deploy`,
-  and `import`, upgradeable proxies and beacons, and network e2e tests through
-  `labcoat test --e2e`. `labcoat deploy` now runs `deploy.rs`. The
-  [upgradeable contract tutorial](/docs/tutorials/upgradeable-contract/)
-  walks through a full deploy and upgrade.
-- A [built-in funded wallet](/docs/labcoat-network/#wallet-workflow) on Labcoat
-  Network: `labcoat up` creates and funds it, and keystores live outside the
-  project.
-- [Subfrost endpoints](/docs/projects-configuration/#signet-and-mainnet-through-subfrost)
-  for `--network signet` and `--network mainnet`.
-- [Atomic exchanges](/docs/exchanges/) between two wallets, locally or through
-  a seller-last PSBT ceremony, with single-asset outputs.
-- [Generated web clients](/docs/web-apps/) for reading contracts from a browser.
-- [Deployment state](/docs/deployment-state/) with an append-only history and
-  reset protection.
-- `labcoat upgrade`, which moves an existing project's pins to the installed CLI.
-- alkanes-rs `v3.0.0-rc.4`, with the post-audit rules and DIESEL v3 active from
-  block 0 on Labcoat Network.
-
-The [changelog](https://github.com/jonatns/labcoat/blob/main/CHANGELOG.md) has
-the full list, including fixes.
+[Stability and releases](/docs/reference/stability/), and the
+[changelog](https://github.com/jonatns/labcoat/blob/main/CHANGELOG.md) for
+what changed in each release.
 
 ## The supported interface
 
