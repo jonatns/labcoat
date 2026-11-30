@@ -102,7 +102,7 @@ test('the agent prompt is copied exactly, from the keyboard, and the copy is ann
     await page.keyboard.press('Enter');
     await expect(button).toContainText('Copied');
     await expect(page.getByRole('status')).toHaveText('Copied to the clipboard.');
-    await expect(button).toContainText('Copy agent prompt');
+    await expect(button).not.toContainText('Copied');
   }
   const copied = await page.evaluate(() => (window as unknown as { __copied: string[] }).__copied);
   // Byte for byte the canonical prompt: one line that points at a file.

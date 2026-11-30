@@ -251,10 +251,62 @@
   cursor: pointer;
 }
 
-/* In the hero's tab panel, the button fills it like the install command. */
-.start .agent-prompt .button {
-  width: 100%;
+/* In the hero, the same frame as the install command in the other tab. */
+.agent-prompt-frame {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-family: var(--font-mono);
+}
+
+.agent-prompt-glyph {
+  padding-left: 1rem;
+  color: var(--acid);
+  font-weight: 700;
+}
+
+.agent-prompt-label {
+  min-width: 0;
+  padding: 0.7rem;
+  color: var(--ink);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.agent-prompt-frame button {
+  display: flex;
+  align-self: stretch;
+  min-width: 4.75rem;
+  min-height: 48px;
+  padding: 0 0.75rem;
+  align-items: center;
   justify-content: center;
+  gap: 0.45rem;
+  border: 0;
+  border-left: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.agent-prompt-frame button:hover,
+.agent-prompt-frame button[data-copied='true'] {
+  background: var(--acid-dim);
+  color: var(--acid);
+}
+
+.agent-prompt-frame button:focus-visible {
+  outline: 2px solid var(--acid);
+  outline-offset: -2px;
+}
+
+.agent-prompt-frame button svg {
+  width: 15px;
+  height: 15px;
 }
 
 .agent-prompt .button svg {
