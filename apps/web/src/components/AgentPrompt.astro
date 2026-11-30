@@ -1,6 +1,6 @@
 ---
 import Icon from './Icon.astro';
-import { agentPrompt, agentPromptParagraphs } from '@/agent-prompt';
+import { agentPrompt, agentPromptParts } from '@/agent-prompt';
 
 interface Props {
   /** Unique per page: the copy button selects this element as a fallback. */
@@ -18,13 +18,9 @@ const { id } = Astro.props;
       <span data-copy-label>Copy agent prompt</span>
     </button>
   </div>
-  <!-- Closed by default: the button is the action. The text stays one click
-       away because it authorizes an installer, and people should be able to
-       read what they are about to paste. -->
-  <details class="agent-prompt-details">
-    <summary>Read the prompt</summary>
-    <div class="agent-prompt-text" id={id}>
-      {agentPromptParagraphs.map((paragraph) => <p>{paragraph}</p>)}
-    </div>
-  </details>
+  <!-- One sentence, always on screen: people should see what they paste,
+       and can open the file it points the agent at before they do. -->
+  <p class="agent-prompt-text" id={id}>
+    {agentPromptParts.map((part) => (part.url ? <a href={part.url}>{part.text}</a> : part.text))}
+  </p>
 </div>

@@ -11,6 +11,7 @@
 
 # What an agent is told to do before and after it creates a project.
 /apps/web/src/content/docs/docs/getting-started/agent-onboarding.md     @jonatns
+/apps/web/src/pages/agent-onboarding/SKILL.md.ts                        @jonatns
 /skills/SKILL.md                                                        @jonatns
 /crates/labcoat-cli/templates/default/AGENTS.md                         @jonatns
 /crates/labcoat-cli/templates/default/SKILL.md                          @jonatns

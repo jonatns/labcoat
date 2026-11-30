@@ -1,11 +1,14 @@
-// The one prompt Labcoat asks people to hand to a coding agent. Every place
-// that shows or serves it reads this module, and the build fails if the
-// copies in the README and the docs drift from it (scripts/verify-build.mjs).
-//
-// The source file holds one paragraph per line with a blank line between
-// them. Nothing is hard-wrapped: the page wraps the text with CSS, and what
-// reaches the clipboard has no line breaks inside a sentence.
+// The one prompt Labcoat asks people to hand to a coding agent: a single
+// sentence that points the agent at the onboarding procedure, served at
+// https://labcoat.sh/agent-onboarding/SKILL.md. Every place that shows or
+// serves the prompt reads this module, and the build fails if the copies in
+// the README and the docs drift from it (scripts/verify-build.mjs).
 import source from './agent-prompt.txt?raw';
 
 export const agentPrompt = source.trim();
-export const agentPromptParagraphs = agentPrompt.split(/\n\s*\n/);
+
+/** The prompt split around its URLs, so the page can link the file it names. */
+export const agentPromptParts = agentPrompt
+  .split(/(https:\/\/\S+[^\s.,;:])/)
+  .filter(Boolean)
+  .map((text) => ({ text, url: text.startsWith('https://') ? text : undefined }));
