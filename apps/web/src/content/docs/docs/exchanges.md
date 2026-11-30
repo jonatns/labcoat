@@ -9,7 +9,7 @@ transfers happen or neither does.
 
 Amounts are complete quantities in base units: the buyer receives exactly the
 offered amount and the seller receives exactly the payment amount. Assets are
-`labcoat.lock` names or `block:tx` ids. The buyer's wallet pays the network
+`labcoat.lock` names or `block:tx` IDs. The buyer's wallet pays the network
 fee.
 
 Exchanges spend only outputs that hold a single asset, and every output they

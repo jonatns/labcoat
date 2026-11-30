@@ -471,7 +471,7 @@ const wallet = await labcoat.connect();
 
 `labcoat up` funds the built-in wallet. Open the app at
 `http://localhost:<port>` so the
-[dev signer](/docs/labcoat-network/#dev-signer) can sign. The dev wallet
+[dev signer](/docs/reference/rpc/#dev-signer) can sign. The dev wallet
 mines a block after broadcasting. For a local approve or reject flow,
 use `labcoat.connect({ approve: true })`.
 

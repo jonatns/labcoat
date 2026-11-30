@@ -1,6 +1,6 @@
 ---
-title: Contracts and testing
-description: Author Alkanes contracts, share libraries, run native and e2e tests, build, deploy, simulate, call, and trace.
+title: Contracts
+description: Author Alkanes contracts, share workspace libraries, build WebAssembly artifacts, deploy, simulate, call, and trace.
 ---
 
 ## Authoring contracts
@@ -60,81 +60,21 @@ members = ["contracts/*", "crates/shared-math"]
 `contracts/*/`, while Cargo compiles any shared library crate they depend on
 automatically.
 
-## Test before compiling
+## Test
+
+Run fast in-memory host tests before compiling deployment artifacts, and run
+end-to-end tests against an isolated Labcoat Network to verify `deploy.rs`,
+balances, and fuel:
 
 ```bash
 labcoat test
 labcoat test my-token
+labcoat test --e2e
 ```
 
-Native Rust integration tests run contracts through `labcoat-test`, keeping the
-fast feedback loop outside the chain. Each `ContractHarness` has isolated
-in-memory storage that persists across calls on that harness. Use
-`storage_value` to inspect raw state or `set_storage` to seed a test fixture.
-Generated projects obtain the harness from this repository's matching
-`cli-vX.Y.Z` Git tag, so the CLI and test API advance as one release.
-
-A contract reads the chain from the harness's context. Set the block height,
-and the block or transaction if the contract reads them, before a call:
-
-```rust
-let mut contract = ContractHarness::for_contract("my-token")?;
-contract.context_mut().height = 840_000;
-```
-
-To test a contract that calls another, deploy the other one at the Alkane id
-the caller expects. `call`, `staticcall`, and `delegatecall` then reach it,
-and a call that fails leaves every contract's storage as it was:
-
-```rust
-contract.deploy((2, 7), "price-feed")?;
-contract.set_storage_of((2, 7), b"/price", 42u128.to_le_bytes());
-contract.call_method("buy", &[])?;
-assert!(contract.storage_value_of((2, 7), b"/sales").is_some());
-```
-
-A contract deployed at `2:n` or `4:n` is also a template. A call to `[5, n]`
-or `[6, n]` creates a clone of it at `2:<sequence>`, as on chain: the clone
-runs the template's code as itself, with storage of its own, and the sequence
-advances. Clones stay on the harness, so later calls reach them by id, and a
-call that fails keeps no clone and leaves the sequence where it was:
-
-```rust
-factory.deploy((4, 1), "token")?;
-factory.context_mut().sequence = 100;
-factory.call_method("create_token", &[])?;
-assert!(factory.storage_value_of((2, 100), b"/initialized").is_some());
-assert_eq!(factory.context().sequence, 101);
-```
-
-The sequence starts at 1, or just past the highest `2:n` id the harness
-already uses, and a contract reads it through `sequence()`.
-
-A call that fails returns `HarnessError::Revert` with the reason: the message
-of the error the contract returned, or the trap that stopped it. Assert on it
-with `assert_revert_with`, or use `assert_revert` when any failure will do:
-
-```rust
-assert_revert_with(contract.call_method("initialize", &[]), "already initialized");
-```
-
-The harness does not track Alkane balances: a call hands its outgoing
-transfers to the callee and receives the callee's in return, and `balance()`
-reads zero. It does not meter fuel either. Test both on Labcoat Network,
-where `labcoat trace` reports the fuel each call used, or run
-`labcoat test --e2e` (see [End-to-end tests](/docs/deployments/#end-to-end-tests)).
-
-### `labcoat-test` API summary
-
-| Method / helper | Purpose |
-| --- | --- |
-| `ContractHarness::for_contract(name)` | Load a contract from the project's WASIp1 test build |
-| `call_method(name, &[Value::U128(...), Value::String(...)])` | Invoke an ABI method by name and return `CallResult` (`data`, `data_text()`, `transfers`) |
-| `call_opcode(opcode, &[u128])` | Invoke a numeric opcode with raw cellpack values |
-| `context()` / `context_mut()` | Read or set block `height`, `sequence`, block/tx bytes, and incoming transfers |
-| `storage_value(key)` / `storage_u128(key)` / `set_storage(key, val)` | Inspect or seed raw contract storage directly |
-| `deploy((block, tx), pkg)` / `storage_value_of` / `set_storage_of` | Mount peer or template contracts for cross-contract calls and clones |
-| `assert_revert(res)` / `assert_revert_with(res, "substring")` | Assert that a call reverted (and optionally matched a message) |
+See [Testing](/docs/testing/) for the full `ContractHarness` API,
+cross-contract test setup, template cloning, revert assertions, and writing
+`tests/e2e.rs`.
 
 ## Build
 
@@ -168,7 +108,7 @@ commit/reveal envelope, waits for the create trace, and records each
 `block:tx` ID in `labcoat.lock`. A step runs once per network, so deploying
 again does nothing until a step is pending.
 
-On Labcoat Network, an edited contract redeploys with a new id and empty
+On Labcoat Network, an edited contract redeploys with a new ID and empty
 storage. Other networks refuse until you pass `--replace`, and public networks
 ask before every signature. See
 [Deployment scripts](/docs/deployments/) for references between contracts,

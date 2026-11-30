@@ -351,9 +351,12 @@ labcoat test --e2e
   that deploys an upgrade has to hold the auth token. If the auth token
   template already exists at `4:65517`, the plan adopts it instead of
   deploying it.
-- **Storage compatibility is yours to check.** Labcoat cannot tell whether new
-  logic reads the old logic's storage correctly. Upgrade on Labcoat Network
-  and test before upgrading anywhere that matters.
+
+:::caution[Check storage compatibility locally]
+Labcoat cannot verify whether new logic reads the previous logic's storage
+layout correctly. Always test an upgrade on Labcoat Network before upgrading on
+a shared network.
+:::
 
 ## Clean up
 

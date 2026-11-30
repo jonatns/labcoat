@@ -47,9 +47,9 @@ export default defineConfig({
           label: 'Start here',
           items: [
             { label: 'Overview', slug: 'docs' },
-            { label: 'Start with an agent', slug: 'docs/getting-started/agent-onboarding' },
             { label: 'Installation', slug: 'docs/getting-started/installation' },
             { label: 'Quick start', slug: 'docs/getting-started/quickstart' },
+            { label: 'Start with an agent', slug: 'docs/getting-started/agent-onboarding' },
             { label: 'Core concepts', slug: 'docs/getting-started/concepts' },
           ],
         },
@@ -63,24 +63,31 @@ export default defineConfig({
           ],
         },
         {
-          label: 'Guides',
+          label: 'Contracts & deployments',
           items: [
             { label: 'Projects & configuration', slug: 'docs/projects-configuration' },
             { label: 'Labcoat Network & wallets', slug: 'docs/labcoat-network' },
-            { label: 'Contracts & testing', slug: 'docs/contracts' },
+            { label: 'Contracts', slug: 'docs/contracts' },
+            { label: 'Testing', slug: 'docs/testing' },
             { label: 'Deployment scripts', slug: 'docs/deployments' },
+            { label: 'Deployment state', slug: 'docs/deployment-state' },
+          ],
+        },
+        {
+          label: 'Web, exchanges & ops',
+          items: [
             { label: 'Deploy to signet', slug: 'docs/deploy-to-signet' },
             { label: 'Atomic exchanges', slug: 'docs/exchanges' },
             { label: 'Web apps', slug: 'docs/web-apps' },
             { label: 'Wallet integrations', slug: 'docs/web-wallets' },
             { label: 'Automation, CI & MCP', slug: 'docs/automation' },
-            { label: 'Deployment state', slug: 'docs/deployment-state' },
           ],
         },
         {
           label: 'Reference',
           items: [
             { label: 'CLI reference', slug: 'docs/reference/cli' },
+            { label: 'JSON-RPC & dev signer', slug: 'docs/reference/rpc' },
             { label: 'Protocol', slug: 'docs/reference/protocol' },
             { label: 'Errors & recovery', slug: 'docs/reference/errors' },
             { label: 'Stability & releases', slug: 'docs/reference/stability' },

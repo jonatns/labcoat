@@ -204,7 +204,10 @@ remove that line to use the defaults.
 
 ## Secrets
 
-Never put a mnemonic or passphrase in `labcoat.toml` or on the command line.
+:::caution[Keep secrets off the command line and out of Git]
+Never put a mnemonic or passphrase in `labcoat.toml`, in `.env` (for mnemonics),
+or on the command line where other processes and shell history can see it.
+:::
 
 - Put `SUBFROST_API_KEY` in [the .env file](#the-env-file).
 - Answer the prompt for the keystore passphrase, or set

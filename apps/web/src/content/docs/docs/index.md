@@ -9,8 +9,9 @@ smart contracts on Labcoat Network, a managed local Bitcoin regtest. It
 connects project scaffolding, native tests, WebAssembly builds, wallets,
 deployment, calls, simulation, and decoded traces.
 
-> Early-stage software for local Alkanes development. Interfaces may change
-> before 1.0; mainnet deployment controls are not production-ready.
+:::caution[Early-stage software]
+Early-stage software for local Alkanes development. Interfaces may change before 1.0; mainnet deployment controls are not production-ready.
+:::
 
 ```bash
 curl -fsSL https://labcoat.sh/install | sh
@@ -80,9 +81,10 @@ in, and it is not Signet. `labcoat up` starts it and `labcoat reset` wipes it.
 See [Labcoat Network and wallets](/docs/labcoat-network/).
 
 **A project.** `labcoat init` creates a Cargo workspace with a Counter
-contract, native tests, `labcoat.toml` for settings, and a `rust-toolchain.toml`
-that pins the Rust release Labcoat is tested with. See
-[Projects and configuration](/docs/projects-configuration/).
+contract, native and e2e tests, `labcoat.toml` for settings, and a
+`rust-toolchain.toml` pinning the Rust release Labcoat is tested with. See
+[Projects and configuration](/docs/projects-configuration/) and
+[Testing](/docs/testing/).
 
 **`labcoat.lock`.** The per-network record of what you deployed and where:
 each contract name maps to its `block:tx` ID, so later commands can use the

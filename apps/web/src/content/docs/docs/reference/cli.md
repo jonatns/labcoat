@@ -1,10 +1,12 @@
 ---
 title: CLI reference
-description: Generated command, option, MCP tool, and protocol reference for Labcoat.
+description: Generated global options, commands, and MCP tool reference for Labcoat.
 editUrl: false
 ---
 
-> Generated from Labcoat 0.5.0. Run `pnpm sync:web-reference` from the repository root after changing CLI or MCP metadata.
+:::note[Generated reference]
+Generated from Labcoat 0.5.0. Run `pnpm sync:web-reference` from the repository root after changing CLI or MCP metadata. For a single self-contained terminal printout matching your installed release, run `labcoat docs --llm`.
+:::
 
 Labcoat is the Rust-native CLI for building, testing, and operating Alkanes smart contracts on Labcoat Network, a managed local Bitcoin regtest.
 
@@ -650,76 +652,11 @@ doctor
 | `state_migrate` | Create version-2 durable state from labcoat.lock, backing up the ledger first. Refuses to overwrite existing state. |
 | `generate_web` | Write a typed TypeScript web client (reads, wallet-signed writes, PSBT prepare/broadcast, and exchange requests) from labcoat.lock and built ABIs (no network access). |
 
-## Error codes
+## Related reference
 
-| Code | Meaning | Recovery |
-|---|---|---|
-| `LABCOAT_NETWORK_ERROR` | a Labcoat Network operation failed | run `labcoat status` and inspect `labcoat logs` |
-| `CONFIG_INVALID` | configuration is invalid | run `labcoat doctor` |
-| `WALLET_MISSING` | the project wallet does not exist | run `labcoat up` on Labcoat Network, or `labcoat wallet init` for another network |
-| `WALLET_LOCKED` | the keystore could not be unlocked | set `LABCOAT_WALLET_PASSPHRASE` |
-| `KEYSTORE_WEAK` | the keystore passphrase does not meet public-network safety requirements | use a strong non-empty passphrase for signet, testnet, and mainnet keystores |
-| `WALLET_ERROR` | wallet metadata, ownership, or signing failed | inspect the wallet, PSBT prevouts, and expected derivation path |
-| `APPROVAL_REQUIRED` | a public-network write needs explicit signing approval and no interactive terminal is attached | run interactively to review each transaction, or pass `--yes` in non-interactive automation |
-| `APPROVAL_DECLINED` | signing approval was declined before broadcast | no transaction was sent; re-run when ready to approve |
-| `SIGNER_UNSUPPORTED` | the selected signer lacks a required capability | use the keystore signer or a compatible PSBT signer |
-| `SIGNER_TIMEOUT` | an external signer did not return a PSBT in time | sign the request file or raise `LABCOAT_PSBT_TIMEOUT_SECS` |
-| `SIGNER_MISMATCH` | external signer output does not match the requested transaction | sign the exact PSBT without changing inputs or outputs |
-| `EXCHANGE_REQUEST_INVALID` | the exchange request file is malformed or fails validation | regenerate the request file with the application that produced it |
-| `EXCHANGE_PLAN_INVALID` | exchange terms or fixed output layout are invalid | rebuild the exchange plan from current wallet state |
-| `EXCHANGE_PLAN_MISMATCH` | the supplied PSBT differs from its content-addressed plan | use the PSBT emitted by `labcoat exchange-plan` |
-| `EXCHANGE_INPUT_OWNERSHIP` | an exchange input is unsafe, ambiguous, or owned by the wrong party | use clean P2TR inputs containing only the participant's required asset |
-| `EXCHANGE_ASSET_UNSAFE` | an exchange input or output contains an unrelated or misrouted Alkane | use single-asset owner inputs and rebuild the exchange plan |
-| `EXCHANGE_SELLER_DEBIT` | the transaction would consume seller bitcoin value | rebuild with buyer-funded outputs and fees |
-| `EXCHANGE_SIGNATURE_MISSING` | a required buyer or seller signature is absent | sign the PSBT with the expected participant wallet |
-| `EXCHANGE_SIGNATURE_INVALID` | an exchange input signature failed verification | discard the PSBT and recreate the plan |
-| `EXCHANGE_SIGHASH_UNSUPPORTED` | an exchange signature is not Taproot SIGHASH_DEFAULT | sign the complete unchanged transaction with SIGHASH_DEFAULT |
-| `EXCHANGE_NETWORK_MISMATCH` | the live chain instance differs from the exchange plan | discard stale plans after a network reset |
-| `EXCHANGE_TIP_STALE` | the observed planning tip is no longer in the active chain | rebuild the plan after the reorganization |
-| `EXCHANGE_INPUT_SPENT` | a planned input has already been spent | rebuild the plan with current UTXOs |
-| `RPC_UNREACHABLE` | the configured RPC endpoint cannot be reached | run `labcoat status` |
-| `INDEXER_LAG` | indexed height did not catch chain height | run `labcoat logs` |
-| `INSUFFICIENT_FUNDS` | spendable BTC cannot cover the operation | fund the wallet and mine a block |
-| `EXECUTION_REVERT` | the contract explicitly reverted | inspect the revert reason and trace |
-| `TRACE_TIMEOUT` | a decoded trace did not arrive in time | retry `labcoat trace --wait` |
-| `ENVELOPE_INVALID` | an Alkanes transaction envelope is invalid | check the contract and arguments |
-| `COMPILE_FAILED` | Rust or WebAssembly compilation failed | read stderr and run `labcoat doctor` |
-| `TEST_FAILED` | host or e2e tests failed, or an e2e filter matched no test | fix the failing tests or check the filter named in the output |
-| `TOOLCHAIN_MISSING` | Cargo, a Rust WebAssembly target, a C toolchain for WebAssembly, or protoc is not installed | install the prerequisite the message names, then run `labcoat doctor` |
-| `PACKAGE_NOT_FOUND` | the requested Cargo contract package was not discovered | run `labcoat build` or pass a package listed in the error |
-| `ABI_MISMATCH` | local and deployed __meta output differ | build the deployed source revision and verify the contract ID |
-| `CONTRACT_NOT_FOUND` | a contract name or ID could not be resolved | run `labcoat lock show` |
-| `LOCKFILE_INVALID` | labcoat.lock exists but cannot be read or parsed | repair the JSON, or delete labcoat.lock to start a fresh ledger |
-| `DEPLOY_SCRIPT_INVALID` | the deploy.rs deployment script is missing, failed to build or run, or declared an invalid graph | fix deploy.rs; `cargo run --example deploy` reproduces a build or runtime failure outside labcoat |
-| `DEPLOYMENT_CONFLICT` | a deployment step that already ran no longer matches deploy.rs, or references an instance that was replaced | restore the step, or name it in `labcoat deploy --replace <name>` to deploy a new instance (or run a call again) |
-| `DEPLOYMENT_LOCKED` | another process is updating the project's deployments | retry after the other deploy or import finishes |
-| `RUN_FILE_INVALID` | deployments/<network>.json, the record of the steps that ran, cannot be read, parsed, or written | restore the file from version control or repair the JSON; deleting it makes every step run again |
-| `STATE_INVALID` | the durable environment state under .labcoat/state cannot be read or parsed | restore backups/state.json.prev |
-| `STATE_MISSING` | no version-2 durable state exists for this environment | run `labcoat state migrate` |
-| `STATE_UNSUPPORTED` | the durable state schema version is not supported by this labcoat | upgrade labcoat, or restore a backup from .labcoat/state/<environment>/backups |
-| `STATE_LOCKED` | another labcoat process holds this environment's lease | wait for the other process; a crashed holder releases the lease automatically |
-| `STATE_CHAIN_MISMATCH` | durable state belongs to a different chain instance (e.g. before a `labcoat reset`) | archive .labcoat/state/<environment> or use a different --environment |
-| `STATE_CONFLICT` | durable state changed underneath the command, or already exists where none may | re-run against current state (`labcoat state list`) |
-| `DEPLOYMENT_BLOCKED` | a deployment step cannot proceed without manual intervention (an interrupted broadcast, an occupied reserve, an unreadable setting, a step deployed on its own before the steps it references) | read the step's detail in `labcoat plan` |
-| `RPC_REJECTED` | the RPC endpoint refused the request without a JSON-RPC error, typically a hosted endpoint's rate limit; also reported when wallet outputs were left out of a transaction because the endpoint did not answer their Alkanes balance check | set `SUBFROST_API_KEY` for Subfrost, or wait a minute and retry |
-| `TOOLKIT_ERROR` | the underlying contract toolkit failed | read the error hint |
-| `BINARY_CRASH` | a Labcoat Network service exited | inspect `labcoat logs` |
-
-## Protocol cheatsheet
-
-- **Cellpack**: [block, tx, opcode, ...args] as u128 values; strings up to 16 bytes are packed little-endian.
-- **Deploy**: Targets [1, 0] for the next free id 2:n, or [3, N] for the reserved id 4:N; raw Wasm is compressed inside a taproot commit/reveal envelope. A template clone targets [5, n] (a 2:n template) or [6, n] (a 4:n template) and carries no envelope.
-- **Deployment script**: deploy.rs, the project's `deploy` Cargo example target, declares the deployment with the `labcoat` Rust API and never executes it: `labcoat plan` runs the script to read its steps, and only `labcoat deploy` signs. `labcoat deploy <step>` runs one step, once everything it references is deployed. Steps run in declaration order and may reference only earlier steps. d.contract(name, package) deploys once (.reserve(n), .init(method), .arg(name, value), .positional(value)); d.contract_wasm(name, path) deploys a prebuilt wasm; d.clone_of(name, &template) clones deployed code; d.external(name).on(network, block, tx) or .id_everywhere(block, tx) names an existing Alkane; d.call(name, &contract, method) runs once (.arg, .positional, .inputs, .to, .pointer, .refund, .edict, .pay(address, sats) for a bitcoin payment output, .abi_of(&implementation) for a call through a proxy); d.implementation(name, package) is code behind an upgradeable pointer; d.beacon(name, package, &implementation), d.beacon_proxy(name, package, &beacon), and d.proxy(name, package, &implementation) declare the standard upgradeable contracts; d.setting(name, &contract, value).read(method).write(method) keeps a mutable value in sync. Values: handle.id(), .block(), .tx(), .amount(n), contract.created(i), and d.height() + n.
-- **Step lifecycles**: Contracts, clones, and calls are pinned: they run once per network, and a later edit (code, target, initializer, arguments) or a replaced dependency is a `conflict` that deploy refuses with DEPLOYMENT_CONFLICT until the step is restored or named in `--replace <name>`, which deploys a new instance and keeps the old one in the record's history. On Labcoat Network deploy replaces changed steps, and whatever references them, without being asked: new id, empty storage. An implementation is replaceable: changed code deploys a new instance without a flag. A setting converges: deploy reads the current value and sends the write call only when it differs. `d.height()` is evaluated once, when the step runs.
-- **Run file**: deployments/<network>.json records every step that ran: its definition hash, Alkane id, every Alkane its transaction created, the ids it referenced, the arguments as executed, the transaction id, and earlier instances. It is what makes a step run once; commit it for shared networks. The Labcoat Network file is disposable: `labcoat reset` starts a new chain, and records from an earlier chain instance are ignored.
-- **Standard upgradeable contracts**: `labcoat new <name> --template auth-token|upgradeable|upgradeable-beacon|beacon-proxy` vendors the alkanes-rs standard contracts into the project. A proxy or beacon initializes with opcode 0x7fff, which clones the auth token template at 4:65517 and sends one unit to the deployer; upgrading (0x7ffe) spends that token as an input and returns it. A beacon answers 0x7ffd with its current implementation. A fresh chain has no auth token template: deploy the auth-token package at reserve 65517 with `.init(100)` first.
-- **Protostone outputs**: A call transaction's outputs are, in order: v0 the protostone recipient (--to, default the wallet's primary address); any higher vN a --pointer, --refund, or --edict names, paying the wallet; the --pay <address>:<sats> payment outputs in the order given; the wallet's change, when there is any; and the OP_RETURN. The first payment is therefore v1 unless a pointer, refund, or edict names a higher output, and payments never renumber the outputs those address. Trace output for protostone i is transaction.output.len + 1 + i; Labcoat computes it automatically from the built transaction.
-- **Synchronization**: State-changing operations wait until the Alkanes index reaches chain height before reading fresh state.
-- **labcoat.lock**: Per-network deployment ledger mapping names to Alkanes IDs, Wasm hashes, transaction IDs, and status. Remains the active-address book; `labcoat state migrate` regenerates it from durable state.
-- **Durable state**: .labcoat/state/<environment>/state.json is the version-2 per-environment operational state (lineage, serial, chain identity, append-only instance history), created by `labcoat state migrate` and guarded by an OS lease (state.lock). Deploys append instances when it exists and refuse a reset or foreign chain before broadcasting. The deployment run file (deployments/<network>.json) is separate.
-- **Contract ABI**: Named calls use the generated local ABI when its Wasm hash matches labcoat.lock; otherwise they use deployed __meta metadata. Execution always targets deployed code, and numeric opcodes remain the raw cellpack escape hatch.
-- **Generated web client**: `labcoat generate web` builds a TypeScript client from `labcoat.lock` and built ABIs without network access. The defaults are `build` for ABI inputs and `generated/web` for output, both relative to the project root. Explicit paths are relative to the working directory. `createClient({ rpc })` connects to the endpoint or an app's same-origin proxy. `contract(name).read.<method>()` returns an ABI-typed result, and `tryRead` returns a revert as a result. Use `contract(id, abi)` for a contract outside the lockfile and `at(height)` to pin reads. `decodeU128`, `decodeAlkaneId`, and `decodeAlkaneIds` decode packed results. `write.<method>(...args, { wallet })` returns a broadcast transaction with its fee, payments, and `wait()` method. On Labcoat Network, `connect()` supplies the dev wallet. On public networks, pass the wallet selected by your app or name an adapter with `connect({ wallet: 'unisat' })`. Provide a fee rate on public networks. `prepare.<method>()` builds a PSBT for separate signing and `broadcast(prepared, signed)` sends it. `wait({ onStatus })` reports observed progress and `wait()` throws `ContractRevertError` if the indexed call reverted. See the [Web apps guide](https://labcoat.sh/docs/web-apps/) for examples and [Wallet integrations](https://labcoat.sh/docs/web-wallets/) for adapter recipes.
-- **Dev signer**: While Labcoat Network is up, its JSON-RPC endpoint signs for the built-in wallet, so a page or a headless test needs no wallet extension: `labcoat_dev_addresses` (params `[]`) returns the primary P2TR address with its `internalKey`, `outputKey`, and `scriptPubKey`, and `labcoat_dev_sign_psbt` (params `[psbtBase64, {"finalize": true}]`) signs the wallet's taproot key-path inputs with SIGHASH_DEFAULT, leaves every other input untouched, and returns `psbt`, `signedInputs`, `complete`, and, once every input is final, `hex` and `txid`. Broadcast `hex` with `sendrawtransaction`, then mine it with `generatetoaddress`: nothing is mined automatically. It exists only on Labcoat Network, signs only with the built-in wallet, and answers only callers on this machine (error -32000 otherwise). `labcoat up --ci` and `labcoat status --json` report it as `dev_signer`.
+- [Errors and recovery](/docs/reference/errors/) lists every stable JSON error code and first recovery step.
+- [JSON-RPC and dev signer](/docs/reference/rpc/) documents the local Labcoat Network RPC and PSBT signing methods.
+- [Protocol reference](/docs/reference/protocol/) covers cellpacks, commit/reveal envelopes, and protostone outputs.
 
 ## alkanes-rs pin
 

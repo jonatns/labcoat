@@ -569,7 +569,7 @@ chain that is gone.
 - [Web apps](/docs/web-apps/) covers the rest of the client: arguments and
   return types, sending Alkanes and bitcoin with a call, contracts a factory
   created, and reading at one height.
-- [Labcoat Network and wallets](/docs/labcoat-network/#dev-signer) explains
+- [JSON-RPC and dev signer](/docs/reference/rpc/#dev-signer) explains
   the dev signer behind the dev wallet.
 - [Tokens and exchanges](/docs/tutorials/token-exchange/) writes a token, the
   kind of contract a page like this one usually fronts.

@@ -106,7 +106,9 @@ explicit reset guards and local multi-instance history.
 
 - [Your first contract](/docs/tutorials/first-contract/) walks through the
   starter Counter code, tests, deploy, call, and trace.
-- [Contracts and testing](/docs/contracts/) covers contract authoring patterns,
-  shared libraries, and the `labcoat-test` harness.
+- [Contracts](/docs/contracts/) covers authoring patterns, shared workspace
+  libraries, builds, calls, and traces.
+- [Testing](/docs/testing/) covers native host tests (`labcoat test`) and
+  isolated network end-to-end tests (`labcoat test --e2e`).
 - [Protocol reference](/docs/reference/protocol/) has the compact low-level
   encoding rules.
