@@ -1,35 +1,30 @@
 ---
 title: A web app
-description: Put a page in front of the starter Counter that shows its count and changes it with a signed transaction, with no wallet extension.
+description: Build a Next.js page for the starter Counter that reads on-chain state, connects a wallet, sends signed transactions, and handles reverts.
 ---
 
-This tutorial builds a web page for the Counter contract every Labcoat
-project starts with. The page shows the count, and a button changes it by
-sending a signed transaction. Everything runs on Labcoat Network, so you need
-no wallet extension and no coins.
+This tutorial puts a Next.js App Router frontend in front of the starter
+Counter contract. You will generate a typed TypeScript client, wire one `/rpc`
+route that works on both Labcoat Network and Signet, connect a wallet, send
+signed transactions with live status updates, and handle contract reverts.
 
-It assumes you know some Rust and some TypeScript, can read a React component
-that uses `useState`, and have at least skimmed
-[Your first contract](/docs/tutorials/first-contract/).
-
-Install [Labcoat](/docs/getting-started/installation/), its
+**Prerequisites:** [Labcoat](/docs/getting-started/installation/), its
 [compilation prerequisites](/docs/getting-started/installation/#compilation-prerequisites),
-and Node.js 20.9 or newer. Allow extra time for the first contract build.
+Node.js 20.9+, and basic familiarity with React and TypeScript.
 
-## How the pieces fit
+## Architecture
 
 ```text
-browser page ──▶ /rpc on the page's own address ──▶ Labcoat Network
-   │                 (Next.js forwards it)             the chain, the Alkanes
-   │                                                   index, the dev signer
-   └─ imports the client that `labcoat generate web` writes
+Browser (page.tsx) ──▶ POST /rpc (Next.js Route Handler) ──▶ Labcoat Network / Subfrost
+   │                        validates RPC methods &             chain, Alkanes index,
+   │                        attaches SUBFROST_API_KEY           local dev signer
+   └─ imports typed client emitted by `labcoat generate web`
 ```
 
-`labcoat generate web` writes a TypeScript client for the contracts you
-deployed. It knows their ids and their methods, so the page calls
-`counter.read.getCount()` and never handles an id, an opcode, or raw bytes.
+Using a Next.js Route Handler for `/rpc` from step 1 avoids CORS issues locally
+and carries straight over to Signet with zero proxy rewrites.
 
-## Create the project and deploy
+## 1. Deploy the Counter
 
 ```bash
 labcoat init counter-app
@@ -38,40 +33,21 @@ labcoat up
 labcoat deploy
 ```
 
-```text
-✓ Executed 1 of 1 step(s)
+`labcoat up` starts Labcoat Network with a funded dev wallet. `labcoat deploy`
+builds and deploys `counter` (typically ID `2:1`) and records it in
+`labcoat.lock`.
 
-Network  labcoat
-Chain    7b013d15daef39428bff7a9b1cfc98b3428847c75fdf963bebd72c73c43a7e37
+Keep this terminal in `counter-app`.
 
-Kind      Name     Outcome   Id   Change
-contract  counter  executed  2:1
+## 2. Create the Next.js app and generate the client
 
-Step     Transaction
-counter  79f21ed1e50a012c05765cbf4b512fa7e5316caa41e3409c1435976681d14425
-```
-
-`labcoat up` starts Labcoat Network, a private Bitcoin chain on your machine
-with a funded wallet. `labcoat deploy` builds the Counter and deploys it. It
-is now the contract `counter`. The examples use Alkane ID `2:1`; your
-deployment may report a different ID.
-
-Keep this terminal in `counter-app`. Every command in this tutorial runs from
-this directory.
-
-## Create the web app
-
-The page is a [Next.js](https://nextjs.org/) app in a `web` directory inside
-the project:
+Create a TypeScript App Router project inside `web/`:
 
 ```bash
-npx create-next-app@latest web --ts --app --src-dir --empty --no-tailwind --no-eslint --no-react-compiler --import-alias "@/*" --disable-git --use-npm --yes
+npx create-next-app@latest web --ts --app --src-dir --no-tailwind --yes
 ```
 
-The flags ask for the smallest app `create-next-app` makes: TypeScript, the
-App Router, one page, and no styling or lint setup to explain.
-
-Now generate the client into the app's source directory:
+Generate the dependency-free TypeScript client into `web/src/labcoat`:
 
 ```bash
 labcoat generate web --out-dir web/src/labcoat
@@ -88,235 +64,294 @@ Network    labcoat
 Out dir    /path/to/counter-app/web/src/labcoat
 ```
 
-`Out dir` is where the files went, as a full path on your machine.
-
-These files are plain TypeScript with no dependencies, so there is no package
-to install. `manifest.ts` records what you deployed and where, `abi/counter.ts`
-lists the Counter's methods, and `client.ts` is what the page imports.
-
-The generated client uses `bigint` for Alkanes amounts. In
-`web/tsconfig.json`, set `compilerOptions.target` to `ES2020` if the current
-target is older:
+The generated client uses `bigint` literals. In `web/tsconfig.json`, ensure
+`compilerOptions.target` is `"ES2020"` or newer:
 
 ```json
-    "target": "ES2020",
+{
+  "compilerOptions": {
+    "target": "ES2020"
+  }
+}
 ```
 
-## Reach the network from the page
+## 3. Add the `/rpc` route and client module
 
-Labcoat Network listens on `http://127.0.0.1:18443`. Your page will be served
-from `http://localhost:3000`. To a browser those are two different sites, and
-it refuses to let a page call another site that has not opted in. Labcoat
-Network does not opt in.
-
-So the page calls `/rpc` on its own address, and Next.js forwards those
-requests to the network. Replace `web/next.config.ts`:
+Create `web/src/app/rpc/route.ts`. This single handler proxies allowed JSON-RPC
+methods to `MANIFEST.rpcUrl` locally and automatically attaches
+`SUBFROST_API_KEY` when you switch to Signet later:
 
 ```ts
-import type { NextConfig } from 'next';
-import { MANIFEST } from './src/labcoat/manifest';
+// web/src/app/rpc/route.ts
+import { MANIFEST } from '@/labcoat/manifest';
 
-const nextConfig: NextConfig = {
-  // The page calls /rpc on its own address; Next.js forwards it to Labcoat Network.
-  async rewrites() {
-    return [{ source: '/rpc', destination: MANIFEST.rpcUrl }];
-  },
-};
+const PUBLIC_METHODS = new Set([
+  'metashrew_height',
+  'metashrew_view',
+  'esplora_address::utxo',
+  'esplora_tx::hex',
+  'esplora_tx::status',
+  'gettxout',
+  'sendrawtransaction',
+]);
 
-export default nextConfig;
+const LOCAL_METHODS = new Set([
+  'secondaryheight',
+  'secondaryview',
+  'gettxout',
+  'sendrawtransaction',
+  'generatetoaddress',
+  'labcoat_dev_addresses',
+  'labcoat_dev_sign_psbt',
+]);
+
+function isAllowed(payload: unknown, allowed: Set<string>): boolean {
+  const calls = Array.isArray(payload) ? payload : [payload];
+  return (
+    calls.length > 0 &&
+    calls.every(
+      (item) =>
+        typeof item === 'object' &&
+        item !== null &&
+        typeof (item as { method?: unknown }).method === 'string' &&
+        allowed.has((item as { method: string }).method),
+    )
+  );
+}
+
+export async function POST(request: Request) {
+  const rpcUrl = process.env.LABCOAT_RPC_TARGET ?? MANIFEST.rpcUrl;
+  let target: URL;
+  try {
+    target = new URL(rpcUrl);
+  } catch {
+    return new Response('Set LABCOAT_RPC_TARGET to the upstream RPC URL', { status: 500 });
+  }
+
+  const body = await request.text();
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(body);
+  } catch {
+    return new Response('Invalid JSON-RPC payload', { status: 400 });
+  }
+
+  const isLocal = MANIFEST.rpcDialect === 'labcoat';
+  if (!isAllowed(parsed, isLocal ? LOCAL_METHODS : PUBLIC_METHODS)) {
+    return new Response('RPC method not permitted', { status: 403 });
+  }
+
+  const headers = new Headers({ 'content-type': 'application/json' });
+  const origin = request.headers.get('origin');
+  if (isLocal && origin) headers.set('origin', origin);
+
+  const isSubfrost =
+    target.hostname === 'subfrost.io' || target.hostname.endsWith('.subfrost.io');
+  if (isSubfrost && process.env.SUBFROST_API_KEY) {
+    headers.set('x-subfrost-api-key', process.env.SUBFROST_API_KEY);
+  }
+
+  const upstream = await fetch(target, {
+    method: 'POST',
+    headers,
+    body,
+    redirect: 'manual',
+  });
+
+  const responseHeaders = new Headers({ 'content-type': 'application/json' });
+  const retryAfter = upstream.headers.get('retry-after');
+  if (retryAfter) responseHeaders.set('retry-after', retryAfter);
+
+  return new Response(upstream.body, {
+    status: upstream.status,
+    headers: responseHeaders,
+  });
+}
 ```
 
-`MANIFEST.rpcUrl` is the network's address as `labcoat generate web` recorded
-it, so the port is not written down twice.
+Next, create `web/src/lib/labcoat.ts` so every client component shares one
+typed client and contract handle:
 
-## Read the count
+```ts
+// web/src/lib/labcoat.ts
+import { createClient } from '@/labcoat/client';
 
-Replace `web/src/app/page.tsx`:
+export const labcoat = createClient({ rpc: '/rpc' });
+export const counter = labcoat.contract('counter');
+```
+
+## 4. Build the Counter page
+
+Replace `web/src/app/page.tsx`. The component reads the count, lets the user
+connect an available wallet (the dev wallet locally, or installed browser
+extensions on public networks), disables buttons while a transaction is in
+flight, and handles both rejections and contract reverts:
 
 ```tsx
 'use client';
 
-import { useEffect, useState } from 'react';
-import { createClient } from '@/labcoat/client';
+import { useCallback, useEffect, useState } from 'react';
+import {
+  ContractRevertError,
+  WalletRejectedError,
+  type BrowserWalletId,
+  type LabcoatWallet,
+  type WriteResult,
+} from '@/labcoat/client';
+import { MANIFEST } from '@/labcoat/manifest';
+import { counter, labcoat } from '@/lib/labcoat';
 
-const labcoat = createClient({ rpc: '/rpc' });
-const counter = labcoat.contract('counter');
+type WalletOption = 'dev' | BrowserWalletId;
 
 export default function Home() {
   const [count, setCount] = useState<bigint | null>(null);
+  const [wallets, setWallets] = useState<WalletOption[]>([]);
+  const [wallet, setWallet] = useState<LabcoatWallet | null>(null);
+  const [address, setAddress] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState('');
 
-  async function refresh() {
-    setCount(await counter.read.getCount()); // bigint
-  }
-
-  useEffect(() => {
-    refresh();
+  const refresh = useCallback(async () => {
+    try {
+      setCount(await counter.read.getCount());
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Failed to read counter.');
+    }
   }, []);
 
+  useEffect(() => {
+    setWallets(labcoat.availableWallets());
+    void refresh();
+  }, [refresh]);
+
+  async function connectWallet(id: WalletOption) {
+    setStatus('');
+    try {
+      const next =
+        id === 'dev'
+          ? await labcoat.connect({ approve: true })
+          : await labcoat.connect({ wallet: id });
+      const accounts = await next.getAccounts();
+      setWallet(next);
+      setAddress(accounts[0]?.address ?? null);
+    } catch (error) {
+      if (error instanceof WalletRejectedError) {
+        setStatus('Connection declined in wallet.');
+      } else {
+        setStatus(error instanceof Error ? error.message : 'Could not connect wallet.');
+      }
+    }
+  }
+
+  async function send(write: (active: LabcoatWallet) => Promise<WriteResult<bigint>>) {
+    if (!wallet || busy) return;
+    setBusy(true);
+    setStatus('Waiting for signature…');
+
+    try {
+      const tx = await write(wallet);
+      const { value } = await tx.wait({
+        onStatus: (update) => {
+          if (update.status === 'pending') setStatus('In mempool, waiting for block…');
+          if (update.status === 'confirmed') setStatus('Confirmed, waiting for index…');
+        },
+      });
+      setStatus(`Confirmed (${tx.txid.slice(0, 12)}…) — count is now ${value}.`);
+      await refresh();
+    } catch (error) {
+      if (error instanceof WalletRejectedError) {
+        setStatus('Rejected in wallet. Nothing was sent.');
+      } else if (error instanceof ContractRevertError) {
+        setStatus(`Contract reverted: ${error.reason}`);
+      } else {
+        setStatus(error instanceof Error ? error.message : 'Transaction failed.');
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const feeRate = MANIFEST.rpcDialect === 'labcoat' ? undefined : 2;
+
   return (
-    <main>
-      <h1>Counter</h1>
-      <p>Count: {count === null ? '…' : count.toString()}</p>
+    <main style={{ maxWidth: 480, margin: '3rem auto', fontFamily: 'system-ui' }}>
+      <h1>Counter ({MANIFEST.network})</h1>
+      <p style={{ fontSize: '2rem', fontWeight: 600 }}>
+        {count === null ? '…' : count.toString()}
+      </p>
+
+      {!wallet ? (
+        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+          {wallets.map((id) => (
+            <button key={id} type="button" onClick={() => connectWallet(id)}>
+              Connect {id === 'dev' ? 'Labcoat dev wallet' : id}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <div style={{ display: 'grid', gap: '0.75rem' }}>
+          <small>
+            Connected: {wallet.name} ({address?.slice(0, 14)}…)
+          </small>
+          <div style={{ display: 'flex', gap: '0.5rem' }}>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => send((w) => counter.write.increment({ wallet: w, feeRate }))}
+            >
+              {busy ? 'Sending…' : '+1'}
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                setWallet(null);
+                setAddress(null);
+              }}
+            >
+              Disconnect
+            </button>
+          </div>
+        </div>
+      )}
+
+      {status && <p style={{ marginTop: '1rem' }}>{status}</p>}
     </main>
   );
 }
 ```
 
-`'use client'` makes the page a client component: it runs in the browser,
-which is where the wallet will be.
-
-Start the dev server in a **second terminal**, also in `counter-app`, and
-leave it running:
+Start Next.js in a second terminal bound to `localhost`:
 
 ```bash
 npm --prefix web run dev -- --hostname localhost
 ```
 
-```text
-▲ Next.js 16.4.6 (Turbopack)
-- Local:         http://localhost:3000
-- Network:       http://localhost:3000
-✓ Ready in 570ms
-```
+:::caution[Bind Next.js to `localhost` during local dev]
+Without `--hostname localhost`, Next.js also binds to your LAN address,
+exposing `/rpc` (and the local dev signer) to other devices on your network.
+:::
 
-`--hostname localhost` keeps the server on this machine. Without it Next.js
-also listens on your network address, and then anything on your network can
-reach Labcoat Network, and the wallet it signs for, through `/rpc`.
+Open `http://localhost:3000`:
 
-Open `http://localhost:3000/`. If that port was taken, Next.js prints the
-one it chose instead. The page says `Count: 0`.
+1. Click **Connect Labcoat dev wallet**.
+2. Click **+1**. Because `connect({ approve: true })` is enabled, an in-page
+   approval dialog displays the contract (`counter (2:1)`), method, recipient,
+   and fee.
+3. Click **Approve**—the count updates to `1` and displays the transaction ID.
+   Click **+1** again and choose **Reject** to see `WalletRejectedError`
+   handled cleanly.
 
-`contract('counter')` looked the name up in the manifest and found `2:1`.
-`read.getCount()` ran the contract's `get_count` method against the current
-chain state, without a transaction, and decoded the result to a `bigint`. It
-is what `labcoat simulate counter get_count` does.
-
-To see that the page shows the chain and not a copy, change the count from
-the first terminal and reload the page:
-
-```bash
-labcoat call counter increment
-```
-
-The page says `Count: 1`.
-
-### The methods are typed
-
-`read` has one function per contract method, with the argument and return
-types the contract declares. In `web/src/app/page.tsx`, misspell `getCount`
-as `getCont`, then build the app:
-
-```bash
-npm --prefix web run build
-```
-
-The build stops at:
-
-```text
-  Running TypeScript ...
-src/app/page.tsx(13,33): error TS2551: Property 'getCont' does not exist on type 'ReadMethods<{ readonly contract: "Counter"; readonly methods: readonly [{ readonly name: "initialize"; readonly opcode: 0n; readonly params: readonly []; readonly returns: "void"; }, { readonly name: "increment"; readonly opcode: 1n; readonly params: readonly []; readonly returns: "u128"; }, { ...; }]; }>'. Did you mean 'getCount'?
-Failed to type check.
-```
-
-The type TypeScript prints is the Counter's ABI, and its last sentence is the
-useful part. Your editor shows the same error as you type. The dev server
-does not check types, which is why this took a build. Put `getCount` back.
-
-## Send a transaction
-
-A read costs nothing and changes nothing. Changing the count takes a
-transaction, and a transaction needs a wallet to pay for it and sign it.
-
-Replace `web/src/app/page.tsx`:
-
-```tsx
-'use client';
-
-import { useEffect, useState } from 'react';
-import { createClient } from '@/labcoat/client';
-
-const labcoat = createClient({ rpc: '/rpc' });
-const counter = labcoat.contract('counter');
-
-export default function Home() {
-  const [count, setCount] = useState<bigint | null>(null);
-  const [status, setStatus] = useState('');
-
-  async function refresh() {
-    setCount(await counter.read.getCount()); // bigint
-  }
-
-  useEffect(() => {
-    refresh();
-  }, []);
-
-  async function increment() {
-    setStatus('Sending…');
-
-    const wallet = await labcoat.connect();
-    const tx = await counter.write.increment({ wallet });
-    const { value } = await tx.wait();
-
-    setStatus(`Transaction ${tx.txid} set the count to ${value}.`);
-    await refresh();
-  }
-
-  return (
-    <main>
-      <h1>Counter</h1>
-      <p>Count: {count === null ? '…' : count.toString()}</p>
-      <button onClick={increment}>+1</button>
-      <p>{status}</p>
-    </main>
-  );
-}
-```
-
-The page updates by itself. Click **+1**:
-
-```text
-Count: 2
-
-Transaction 5edc226e334d115b0c63fd1bc1e656da5371e7ae4e9338bd8627be7d84c23606 set the count to 2.
-```
-
-Three lines did that:
-
-- `labcoat.connect()` returned the **dev wallet**: the funded wallet
-  `labcoat up` created. Labcoat Network signs for it, so there is no
-  extension to install and no key in your app.
-- `counter.write.increment({ wallet })` built the transaction in the browser,
-  had the wallet sign it, and broadcast it. `write` has the same methods as
-  `read`. It is what `labcoat call counter increment` does, and the
-  transaction is the same.
-- `tx.wait()` resolved once the transaction was in a block and indexed, with
-  the method's return value. Labcoat Network mines no blocks by itself, so
-  the dev wallet asks for one after each transaction it sends.
-
-The transaction is an ordinary one. Trace it from the first terminal with the
-ID from your own page:
+You can trace the browser's transaction from the CLI just like any other call:
 
 ```bash
 labcoat trace <txid>
 ```
 
-```text
-› Transaction trace
+## 5. Update the contract and test reverts
 
-Transaction  5edc226e334d115b0c63fd1bc1e656da5371e7ae4e9338bd8627be7d84c23606
-
-• Protostone 1
-  • call 0:0 -> 2:1  inputs [1, …]  fuel 3500000
-  • return 2  fuel used 90140
-```
-
-## Change the contract
-
-A page also has to cope with a call the contract refuses, and the Counter
-has no method that can fail in normal use. Give it one: a `decrement` that
-refuses to go below zero.
-
-In `contracts/counter/src/lib.rs`, add a message to `CounterMessage`:
+Add a `decrement` method that reverts at zero. In `contracts/counter/src/lib.rs`,
+add the variant to `CounterMessage`:
 
 ```rust
     #[opcode(2)]
@@ -338,238 +373,67 @@ and its handler to `impl Counter`:
     }
 ```
 
-Deploy the change:
+Deploy the new contract and regenerate the client so TypeScript picks up
+`counter.write.decrement` and the new contract ID (`2:2`):
 
 ```bash
 labcoat deploy
+labcoat generate web --out-dir web/src/labcoat
 ```
 
-```text
-✓ Executed 1 of 1 step(s)
-
-Network  labcoat
-Chain    7b013d15daef39428bff7a9b1cfc98b3428847c75fdf963bebd72c73c43a7e37
-
-Kind      Name     Outcome     Id   Change
-contract  counter  redeployed  2:2  2:1 → 2:2
-
-Step     Transaction
-counter  9c5bb837d97ce7da2e94f8cbcd2f783e143307f399203748de8b72af241ba5ba
-
-A redeployed contract has a new id and empty storage; the earlier one stays on chain.
-```
-
-Reload the page. It still says `Count: 2`: the client was generated when
-`counter` was `2:1`, so that is the contract it reads. The generated files
-are a snapshot of your deployments, and nothing updates them but you.
-
-Use the new method before regenerating, to see what the snapshot does for
-you. Replace `web/src/app/page.tsx`:
+Add the **−1** button beside **+1** in `web/src/app/page.tsx`:
 
 ```tsx
-'use client';
-
-import { useEffect, useState } from 'react';
-import {
-  ContractRevertError,
-  WalletRejectedError,
-  createClient,
-  type LabcoatWallet,
-  type WriteResult,
-} from '@/labcoat/client';
-
-const labcoat = createClient({ rpc: '/rpc' });
-const counter = labcoat.contract('counter');
-
-export default function Home() {
-  const [count, setCount] = useState<bigint | null>(null);
-  const [status, setStatus] = useState('');
-
-  async function refresh() {
-    setCount(await counter.read.getCount()); // bigint
-  }
-
-  useEffect(() => {
-    refresh();
-  }, []);
-
-  async function send(write: (wallet: LabcoatWallet) => Promise<WriteResult<bigint>>) {
-    setStatus('Sending…');
-    try {
-      const wallet = await labcoat.connect({ approve: true });
-      const tx = await write(wallet);
-      const { value } = await tx.wait();
-      setStatus(`Transaction ${tx.txid} set the count to ${value}.`);
-    } catch (error) {
-      if (error instanceof WalletRejectedError) {
-        setStatus('Rejected in the wallet. Nothing was sent.');
-      } else if (error instanceof ContractRevertError) {
-        setStatus(`The contract reverted: ${error.reason}`);
-      } else {
-        throw error;
-      }
-    }
-    await refresh();
-  }
-
-  return (
-    <main>
-      <h1>Counter</h1>
-      <p>Count: {count === null ? '…' : count.toString()}</p>
-      <button onClick={() => send((wallet) => counter.write.decrement({ wallet }))}>−1</button>
-      <button onClick={() => send((wallet) => counter.write.increment({ wallet }))}>+1</button>
-      <p>{status}</p>
-    </main>
-  );
-}
+<button
+  type="button"
+  disabled={busy}
+  onClick={() => send((w) => counter.write.decrement({ wallet: w, feeRate }))}
+>
+  −1
+</button>
 ```
 
-```bash
-npm --prefix web run build
-```
+Reload `http://localhost:3000`. The redeployed contract starts at `Count: 0`.
+Click **−1**: before asking the wallet to sign, `write.decrement` simulates the
+call against live indexed state, catches the revert, and throws
+`ContractRevertError` with `reason: "Error: the count is already zero"`—no
+signature prompt appears and no fee is paid.
 
-The build stops at:
+## 6. Switch to signet with zero route changes
 
-```text
-  Running TypeScript ...
-src/app/page.tsx(50,61): error TS2339: Property 'decrement' does not exist on type 'WriteMethods<{ readonly contract: "Counter"; readonly methods: readonly [{ readonly name: "initialize"; readonly opcode: 0n; readonly params: readonly []; readonly returns: "void"; }, { readonly name: "increment"; readonly opcode: 1n; readonly params: readonly []; readonly returns: "u128"; }, { ...; }]; }>'.
-Failed to type check.
-```
+Because `app/rpc/route.ts` and `WalletPicker` already support both dialects,
+moving this app to Bitcoin signet takes three steps:
 
-The client does not know `decrement` yet. Regenerate it and build again:
-
-```bash
-labcoat generate web --out-dir web/src/labcoat
-npm --prefix web run build
-```
-
-The build now ends with:
-
-```text
-Route (app)
-┌ ○ /
-└ ○ /_not-found
-
-
-○  (Static)  prerendered as static content
-```
-
-Reload the page. It says `Count: 0`: it now reads `2:2`, whose storage
-starts empty, and `counter.write.decrement` exists and is typed.
-
-That is the whole loop for a contract change: edit, `labcoat deploy`,
-`labcoat generate web`. If the page and the contract disagree about a method,
-the build says so.
-
-## Approve, reject, and revert
-
-The new page does three things the first one did not.
-
-**It asks before signing.** `connect({ approve: true })` makes the dev wallet
-show a dialog before each signature, as a browser wallet would. Click **+1**:
-
-```text
-Approve transaction
-
-Labcoat dev wallet · regtest
-
-Contract    counter (2:2)
-Method      increment
-Results to  bcrt1psjun8sn0t5clxdlnrdyu0usnnk5hsc76mnnv5638p7mfle26e3pqhgkg2u
-Fee         600 sats
-
-Reject   Approve
-```
-
-Your fee may differ. Click **Approve**, and the count becomes
-`1`.
-
-**It handles a rejection.** Click **+1** again, and this time click
-**Reject**, or press Escape:
-
-```text
-Count: 1
-
-Rejected in the wallet. Nothing was sent.
-```
-
-`write.increment` threw `WalletRejectedError`. A browser wallet's own Reject
-button throws the same error, so this code path is the one your users will
-take.
-
-**It handles a revert.** Click **−1** and approve it. The count is `0`. Click
-**−1** once more:
-
-```text
-Count: 0
-
-The contract reverted: Error: the count is already zero
-```
-
-No dialog appeared. Before it asks the wallet, a write runs the call against
-the current chain state. If the contract would refuse it, the write throws
-`ContractRevertError` with the contract's own message as `reason`, and nothing
-is signed or paid for.
-
-That check cannot see everything: the state can change between the check and
-the block. A transaction that reverts once mined still costs its fee, and
-then `tx.wait()` throws the same `ContractRevertError`, with its `txid` set.
-The `catch` above covers both.
-
-## Beyond Labcoat Network
-
-To run the app on signet:
-
-1. [Deploy the Counter to signet](/docs/deploy-to-signet/), then regenerate
-   the client for that network.
+1. [Deploy the Counter to signet](/docs/deploy-to-signet/) and regenerate the
+   client for signet:
 
    ```bash
    labcoat --network signet generate web --out-dir web/src/labcoat
    ```
 
-2. Replace the local rewrite with the
-   [server-side RPC route](/docs/web-apps/#reach-subfrost-from-a-browser).
-   In the route, import the manifest from `@/labcoat/manifest`. Keep
-   `createClient({ rpc: '/rpc' })` in the page. Set `SUBFROST_API_KEY` in
-   the app server's environment. If you configured a private upstream,
-   set `LABCOAT_RPC_TARGET` there too.
-3. Have the app select a wallet and pass it to the write. A bare
-   `connect()` throws on public networks. The example below connects
-   UniSat after the user selects it. Set the extension to signet and
-   fund its taproot address with signet coins first.
+2. Add your Subfrost API key to `web/.env.local` (git-ignored):
 
-   ```ts
-   const wallet = await labcoat.connect({ wallet: 'unisat' });
-   const tx = await counter.write.increment({ wallet, feeRate: 2 });
-   await tx.wait();
+   ```bash
+   SUBFROST_API_KEY=your-key
    ```
 
-The extension handles approval. Provide a fee rate in sats per virtual byte.
-`tx.wait()` resolves when the Alkanes index sees the transaction. The default
-timeout on signet is 30 minutes.
-
-For wallet libraries, other adapters, and account or signature checks, see
-the [Wallet integrations guide](/docs/web-wallets/) and its
-[signet checklist](/docs/web-wallets/#check-a-browser-wallet-on-signet).
+3. Restart `npm --prefix web run dev -- --hostname localhost`, switch an
+   installed wallet extension (such as UniSat) to signet with funded Taproot
+   coins, and click **Connect unisat**.
 
 ## Clean up
 
-Stop the dev server with Ctrl-C in its terminal, then stop the network:
+Stop the dev server with Ctrl-C, then stop Labcoat Network:
 
 ```bash
 labcoat down
 ```
 
-`labcoat down` keeps the chain for next time; `labcoat reset -y` wipes it.
-After a reset, deploy and generate again: the client still describes the
-chain that is gone.
-
 ## Next steps
 
-- [Web apps](/docs/web-apps/) covers the rest of the client: arguments and
-  return types, sending Alkanes and bitcoin with a call, contracts a factory
-  created, and reading at one height.
-- [JSON-RPC and dev signer](/docs/reference/rpc/#dev-signer) explains
-  the dev signer behind the dev wallet.
-- [Tokens and exchanges](/docs/tutorials/token-exchange/) writes a token, the
-  kind of contract a page like this one usually fronts.
+- [Web apps](/docs/web-apps/) covers client options, packed `Vec<u8>` decoders,
+  factory-created contracts, height pinning (`at()`), and Subfrost rate limits.
+- [Wallet integrations](/docs/web-wallets/) covers LaserEyes, Sats Connect,
+  separate PSBT signing (`prepare` / `broadcast`), and the signet checklist.
+- [JSON-RPC and dev signer](/docs/reference/rpc/#dev-signer) documents the
+  wire contract behind the dev wallet.
