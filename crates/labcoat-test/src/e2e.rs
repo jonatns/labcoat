@@ -186,6 +186,36 @@ impl Outcome {
         }
     }
 
+    /// Every Alkane the call created, as `block:tx`, in trace order: the
+    /// clones a factory made, for example. Empty for a call that reverted.
+    pub fn created(&self) -> Vec<String> {
+        self.raw
+            .get("created")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+            .map(String::from)
+            .collect()
+    }
+
+    /// The Alkanes the call returned to its pointer output, as
+    /// `(block:tx, amount)`. Unless the call named another pointer, they
+    /// went to the wallet that made it. Empty for a call that reverted.
+    pub fn returned(&self) -> Vec<(String, u128)> {
+        self.raw
+            .get("returned")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(|entry| {
+                let alkane = entry.get("alkane")?.as_str()?.to_string();
+                let amount = entry.get("amount")?.as_str()?.parse().ok()?;
+                Some((alkane, amount))
+            })
+            .collect()
+    }
+
     /// The created contract's `block:tx` id (deploy outcomes).
     pub fn alkanes_id(&self) -> Result<String> {
         self.raw
@@ -420,6 +450,33 @@ impl E2e {
     /// Simulate a method that returns a uint and decode it.
     pub fn simulate_uint(&self, contract: &str, method: &str, args: &[&str]) -> Result<u128> {
         Self::decode_uint(method, self.simulate(contract, method, args)?)
+    }
+
+    /// Simulate a method that returns text, such as a name, and decode its
+    /// return data as UTF-8. Empty data is the empty string.
+    pub fn simulate_text(&self, contract: &str, method: &str, args: &[&str]) -> Result<String> {
+        Self::decode_text(method, self.simulate(contract, method, args)?)
+    }
+
+    fn decode_text(method: &str, result: Value) -> Result<String> {
+        if result.get("status").and_then(Value::as_str) != Some("success") {
+            bail!("simulation of {method} failed: {result}");
+        }
+        let data = result
+            .get("data")
+            .and_then(Value::as_str)
+            .ok_or_else(|| anyhow!("{method} returned no data: {result}"))?;
+        let hex = data.strip_prefix("0x").unwrap_or(data);
+        let bytes = (0..hex.len())
+            .step_by(2)
+            .map(|at| {
+                hex.get(at..at + 2)
+                    .and_then(|pair| u8::from_str_radix(pair, 16).ok())
+            })
+            .collect::<Option<Vec<u8>>>()
+            .ok_or_else(|| anyhow!("{method} returned data that is not hex: {result}"))?;
+        String::from_utf8(bytes)
+            .map_err(|_| anyhow!("{method} did not return UTF-8 text: {result}"))
     }
 
     fn decode_uint(method: &str, result: Value) -> Result<u128> {
@@ -677,5 +734,53 @@ impl Deploy {
     pub fn wallet(mut self, wallet: &Wallet) -> Self {
         self.wallet = Some(wallet.clone());
         self
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn simulated_text_is_any_utf8() {
+        let result =
+            |data: &str| serde_json::json!({ "status": "success", "data": data, "decoded": {} });
+        let accented = format!(
+            "0x{}",
+            "Órbita"
+                .bytes()
+                .map(|b| format!("{b:02x}"))
+                .collect::<String>()
+        );
+        assert_eq!(
+            E2e::decode_text("get_name", result(&accented)).unwrap(),
+            "Órbita"
+        );
+        assert_eq!(E2e::decode_text("get_name", result("0x")).unwrap(), "");
+        assert!(E2e::decode_text("get_name", result("0xff")).is_err());
+        let reverted = serde_json::json!({ "status": "revert", "data": "0x" });
+        assert!(E2e::decode_text("get_name", reverted).is_err());
+    }
+
+    #[test]
+    fn an_outcome_reads_what_the_call_created_and_returned() {
+        let outcome = Outcome {
+            status: "success".into(),
+            txid: "ab".into(),
+            revert_reason: None,
+            raw: serde_json::json!({
+                "created": ["2:4"],
+                "returned": [{"alkane": "2:4", "amount": "1"}]
+            }),
+        };
+        assert_eq!(outcome.created(), vec!["2:4".to_string()]);
+        assert_eq!(outcome.returned(), vec![("2:4".to_string(), 1)]);
+
+        let quiet = Outcome {
+            raw: serde_json::json!({}),
+            ..outcome
+        };
+        assert!(quiet.created().is_empty());
+        assert!(quiet.returned().is_empty());
     }
 }

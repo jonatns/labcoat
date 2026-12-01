@@ -123,6 +123,14 @@ names, then the payments in the order given, then change, then the
 `OP_RETURN`; the first payment is `v1` by default. `result.payments` (and
 `--dry-run`) lists each with its `output`. A wrong-network address or an
 amount under 546 sats is `CONFIG_INVALID`.
+A successful call's result lists the Alkanes it created in `result.created`
+(a factory's clones, such as a minted orbital NFT) and those its outermost
+call returned to the pointer output in `result.returned`
+(`[{ "alkane": "2:3", "amount": "1" }]`). A simulated method whose ABI
+returns an `AlkaneId` decodes to `result.decoded.alkaneId` (`"2:3"`). The
+indexer reads names and symbols (opcodes 99 and 100) with 100,000 fuel, so
+keep them to a storage read; `labcoat balance` warns about any it could not
+read.
 `labcoat balance <address> --json` lists alkanes token balances.
 
 Declare the deployment in `deploy.rs`, the project's `deploy` Cargo

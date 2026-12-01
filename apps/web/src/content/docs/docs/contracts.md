@@ -135,8 +135,20 @@ arguments for `Vec<T>`, custom types, or other advanced calls.
 
 Simulation never broadcasts, but it always executes the deployed contract
 against live indexed chain state. Use `labcoat test <package>` to execute an
-undeployed local build in the isolated host test runtime. Calls create a
-transaction and wait for indexing and decoded execution status.
+undeployed local build in the isolated host test runtime. A method whose ABI
+returns an `AlkaneId` shows its result as `block:tx`.
+
+Calls create a transaction and wait for indexing and decoded execution status.
+The result names what a successful call left behind: `Created` lists the
+Alkanes it created, such as the clones a factory makes, and `Returned` the
+Alkanes its outermost call handed back, which land on the pointer output (the
+wallet, or `--to`). With `--json` they are `result.created` and
+`result.returned`, each present only when the call has some.
+
+```text
+Created      2:3
+Returned     1 × 2:3
+```
 
 ### Paying bitcoin in a call
 
@@ -171,6 +183,13 @@ returns the name and `100` the symbol, both as UTF-8 text, or leave both
 unimplemented. Balance views ask every held token for these values, and a
 contract that answers with other bytes makes `labcoat balance`, exchanges, and
 `call --inputs` fail for every address holding it.
+
+The indexer reads them with 100,000 fuel each. A name that takes more, for
+example one that asks another contract, reads as unknown, and wallets show the
+token without one. Keep both methods to a storage read: a contract that
+derives its name from elsewhere can copy it into storage when it initializes.
+`labcoat balance` lists each Alkane's name and symbol and warns about any it
+could not read.
 
 Use ordinary shell scripts to compose multiple commands. Labcoat does not
 currently include a contract script runner.

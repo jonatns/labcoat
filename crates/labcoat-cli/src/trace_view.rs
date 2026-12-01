@@ -152,31 +152,71 @@ fn alkane_id(value: Option<&Value>) -> String {
     }
 }
 
+/// The decoded data the outermost call returned. A nested call's return,
+/// such as a staticcall the contract made on the way, is not the result.
 pub fn decoded_return_from_traces(value: &Value) -> Option<String> {
     match value {
         Value::Object(map) => {
-            if map
-                .get("type")
-                .or_else(|| map.get("event"))
-                .and_then(Value::as_str)
-                == Some("return")
-            {
-                let data = map
-                    .get("return_data")
-                    .or_else(|| map.get("returnData"))
-                    .or_else(|| value.pointer("/data/response/data"))
-                    .and_then(Value::as_str)
-                    .unwrap_or("");
-                let decoded = decode_return(data);
-                if !decoded.is_empty() {
-                    return Some(decoded);
-                }
+            if let Some(events) = map.get("trace").and_then(Value::as_array) {
+                return outermost_return(events);
+            }
+            if is_return(value) {
+                return return_text(value);
             }
             map.values().find_map(decoded_return_from_traces)
         }
-        Value::Array(items) => items.iter().find_map(decoded_return_from_traces),
+        Value::Array(items) => {
+            if items.iter().any(is_call) {
+                return outermost_return(items);
+            }
+            items.iter().find_map(decoded_return_from_traces)
+        }
         _ => None,
     }
+}
+
+fn event_kind(value: &Value) -> Option<&str> {
+    value
+        .get("type")
+        .or_else(|| value.get("event"))
+        .and_then(Value::as_str)
+}
+
+fn is_call(value: &Value) -> bool {
+    matches!(
+        event_kind(value),
+        Some("call" | "delegatecall" | "staticcall")
+    )
+}
+
+fn is_return(value: &Value) -> bool {
+    event_kind(value) == Some("return")
+}
+
+fn outermost_return(events: &[Value]) -> Option<String> {
+    let mut depth = 0usize;
+    for event in events {
+        if is_call(event) {
+            depth += 1;
+        } else if matches!(event_kind(event), Some("return" | "revert")) {
+            if depth <= 1 && is_return(event) {
+                return return_text(event);
+            }
+            depth = depth.saturating_sub(1);
+        }
+    }
+    None
+}
+
+fn return_text(value: &Value) -> Option<String> {
+    let data = value
+        .get("return_data")
+        .or_else(|| value.get("returnData"))
+        .or_else(|| value.pointer("/data/response/data"))
+        .and_then(Value::as_str)
+        .unwrap_or("");
+    let decoded = decode_return(data);
+    (!decoded.is_empty()).then_some(decoded)
 }
 
 pub fn decode_return(value: &str) -> String {
@@ -230,6 +270,25 @@ fn compact(value: &Value) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_result_is_what_the_outermost_call_returned() {
+        let traces = serde_json::json!([{"trace": [
+            {"type": "call"},
+            {"type": "staticcall"},
+            {"type": "return", "return_data": "0x4f7262697473"},
+            {"type": "return", "return_data": null}
+        ]}]);
+        assert_eq!(decoded_return_from_traces(&traces), None);
+
+        let traces = serde_json::json!([{"trace": [
+            {"type": "call"},
+            {"type": "staticcall"},
+            {"type": "return", "return_data": "0x4f7262697473"},
+            {"type": "return", "return_data": "0x03"}
+        ]}]);
+        assert_eq!(decoded_return_from_traces(&traces).as_deref(), Some("3"));
+    }
 
     #[test]
     fn decodes_little_endian_trace_return() {

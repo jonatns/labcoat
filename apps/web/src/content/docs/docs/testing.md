@@ -162,6 +162,11 @@ Key `labcoat_test::e2e::E2e` helpers:
   and payments.
 - `Call::abi(&implementation)` and `e2e.simulate_uint_via(&proxy, &logic, ...)`
   call methods through an upgradeable proxy using the implementation's ABI.
+- `outcome.created()` lists the Alkanes a call created, such as a factory's
+  clones, and `outcome.returned()` the `(block:tx, amount)` pairs it returned
+  to its pointer output.
+- `e2e.simulate_uint(...)` and `e2e.simulate_text(...)` decode a read that
+  returns a number or text.
 
 ### Complete examples
 

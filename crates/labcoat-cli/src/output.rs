@@ -543,6 +543,23 @@ fn execution_document(command: &str, value: &Value, verbose: bool) -> Document {
     {
         important.push(("Return".into(), result));
     }
+    if let Some(created) = value.get("created").and_then(Value::as_array) {
+        let ids: Vec<String> = created.iter().map(value_string).collect();
+        important.push(("Created".into(), ids.join(", ")));
+    }
+    if let Some(returned) = value.get("returned").and_then(Value::as_array) {
+        let amounts: Vec<String> = returned
+            .iter()
+            .map(|entry| {
+                format!(
+                    "{} × {}",
+                    value_string(entry.get("amount").unwrap_or(&Value::Null)),
+                    value_string(entry.get("alkane").unwrap_or(&Value::Null))
+                )
+            })
+            .collect();
+        important.push(("Returned".into(), amounts.join(", ")));
+    }
     important.extend(payment_fields(value));
     document.fields(important);
     if unconfirmed {
@@ -611,7 +628,8 @@ fn simulate_document(value: &Value, verbose: bool) -> Document {
         },
     );
     let result = value
-        .pointer("/decoded/string")
+        .pointer("/decoded/alkaneId")
+        .or_else(|| value.pointer("/decoded/string"))
         .or_else(|| value.pointer("/decoded/uint"))
         .map(value_string)
         .or_else(|| value.get("data").map(value_string))
@@ -1670,23 +1688,77 @@ fn transfer_document(value: &Value) -> Document {
     document
 }
 
+/// What the indexer reports for a name or symbol it could not read: the
+/// view reverted, or ran out of the fuel the indexer allows it.
+const UNREADABLE_METADATA: &str = "{REVERT}";
+
+/// Text a contract chose, such as a token's name, made safe to print in one
+/// table cell: control characters (line breaks and terminal escape
+/// sequences among them) and characters that reorder text become `\u{..}`
+/// escapes. JSON output keeps the original.
+fn escape_untrusted(text: &str) -> String {
+    let mut escaped = String::with_capacity(text.len());
+    for character in text.chars() {
+        let reorders = matches!(
+            character,
+            '\u{061c}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}'
+        );
+        if character.is_control() || reorders {
+            escaped.push_str(&format!("\\u{{{:x}}}", character as u32));
+        } else {
+            escaped.push(character);
+        }
+    }
+    escaped
+}
+
 fn balance_document(value: &Value) -> Document {
     let mut document = Document::default();
     document.headline(Tone::Info, "Alkanes balances");
     document.fields(fields(value, &[("Address", "address")]));
-    let rows: Vec<Vec<String>> = value
+    let mut unreadable = Vec::new();
+    // In id order, so a collection's NFTs list in the order they were made.
+    let mut entries: Vec<&Value> = value
         .get("balances")
         .and_then(Value::as_array)
         .into_iter()
         .flatten()
+        .collect();
+    entries.sort_by_key(|entry| {
+        let part = |key: &str| {
+            entry
+                .pointer(&format!("/alkane_id/{key}"))
+                .map(value_string)
+                .and_then(|text| text.parse::<u128>().ok())
+                .unwrap_or(u128::MAX)
+        };
+        (part("block"), part("tx"))
+    });
+    let rows: Vec<Vec<String>> = entries
+        .into_iter()
         .map(|entry| {
             let id = entry.get("alkane_id").cloned().unwrap_or(Value::Null);
+            let id = format!(
+                "{}:{}",
+                value_string(id.get("block").unwrap_or(&Value::Null)),
+                value_string(id.get("tx").unwrap_or(&Value::Null))
+            );
+            let metadata = |key: &str| {
+                let text = value_string(entry.get(key).unwrap_or(&Value::Null));
+                if text == UNREADABLE_METADATA {
+                    None
+                } else {
+                    Some(escape_untrusted(&text))
+                }
+            };
+            let (name, symbol) = (metadata("name"), metadata("symbol"));
+            if name.is_none() || symbol.is_none() {
+                unreadable.push(id.clone());
+            }
             vec![
-                format!(
-                    "{}:{}",
-                    value_string(id.get("block").unwrap_or(&Value::Null)),
-                    value_string(id.get("tx").unwrap_or(&Value::Null))
-                ),
+                id,
+                name.unwrap_or_default(),
+                symbol.unwrap_or_default(),
                 value_string(entry.get("balance").unwrap_or(&Value::Null)),
             ]
         })
@@ -1694,9 +1766,24 @@ fn balance_document(value: &Value) -> Document {
     if rows.is_empty() {
         document.note(Tone::Info, "This address holds no Alkanes.");
     } else {
-        document
-            .blocks
-            .push(Block::Table(vec!["Alkane".into(), "Balance".into()], rows));
+        document.blocks.push(Block::Table(
+            vec![
+                "Alkane".into(),
+                "Name".into(),
+                "Symbol".into(),
+                "Balance".into(),
+            ],
+            rows,
+        ));
+    }
+    if !unreadable.is_empty() {
+        document.note(
+            Tone::Warning,
+            format!(
+                "{} did not answer its name or symbol (opcodes 99 and 100) within the 100,000 fuel the indexer allows, so wallets show it without one. Keep those methods to a storage read: `labcoat simulate <id> 99` shows the fuel one uses.",
+                unreadable.join(", ")
+            ),
+        );
     }
     document
 }
@@ -2189,6 +2276,87 @@ mod tests {
         assert!(output.contains(".labcoat/state/default/state.json"));
         assert!(output.contains("labcoat.lock.1755000000000.bak"));
         assert!(!output.contains("\u{1b}["));
+    }
+
+    #[test]
+    fn simulation_shows_an_alkane_id_result_as_block_tx() {
+        let value = serde_json::json!({
+            "status":"success",
+            "target":"2:2",
+            "method":"get_orbital",
+            "opcode":"1003",
+            "decoded":{"alkaneId":"2:3"},
+            "data":"0x0200000000000000000000000000000003000000000000000000000000000000",
+            "gasUsed":65983
+        });
+        let output = render_plain("simulate", &value, false, 80);
+        assert!(output.contains("Result  2:3"));
+    }
+
+    #[test]
+    fn a_call_shows_what_it_created_and_returned() {
+        let value = serde_json::json!({
+            "status":"success",
+            "target":"2:2",
+            "method":"mint_orbital",
+            "opcode":"77",
+            "txid":"ab",
+            "fee":370,
+            "created":["2:4"],
+            "returned":[{"alkane":"2:4","amount":"1"}]
+        });
+        let output = render_plain("call", &value, false, 80);
+        assert!(output.contains("Created      2:4"), "{output}");
+        assert!(output.contains("Returned     1 × 2:4"), "{output}");
+    }
+
+    #[test]
+    fn balances_name_each_alkane_and_flag_unreadable_names() {
+        let value = serde_json::json!({
+            "address":"bcrt1q",
+            "balances":[
+                {"alkane_id":{"block":2,"tx":3},"balance":1,"name":"{REVERT}","symbol":"{REVERT}"},
+                {"alkane_id":{"block":2,"tx":1},"balance":1000,"name":"Test Token","symbol":"TT"}
+            ]
+        });
+        let output = render_plain("balance", &value, false, 200);
+        assert!(output.contains("Test Token"));
+        assert!(output.find("2:1").unwrap() < output.find("2:3").unwrap());
+        assert!(!output.contains("{REVERT}"));
+        assert!(
+            output.contains("2:3 did not answer its name or symbol"),
+            "{output}"
+        );
+
+        let readable = serde_json::json!({
+            "address":"bcrt1q",
+            "balances":[{"alkane_id":{"block":2,"tx":1},"balance":5,"name":"A","symbol":"A"}]
+        });
+        assert!(!render_plain("balance", &readable, false, 200).contains("did not answer"));
+    }
+
+    #[test]
+    fn balances_escape_control_characters_in_names() {
+        let value = serde_json::json!({
+            "address":"bcrt1q",
+            "balances":[{
+                "alkane_id":{"block":2,"tx":7},
+                "balance":1,
+                "name":"Evil\n2:1     Fake  9999\u{1b}[2J\u{202e}",
+                "symbol":"Órbita"
+            }]
+        });
+        let output = render_plain("balance", &value, false, 200);
+        assert!(!output.contains('\u{1b}'));
+        assert!(!output.contains('\u{202e}'));
+        assert!(output.contains(r"Evil\u{a}2:1"), "{output}");
+        assert!(output.contains(r"\u{1b}[2J\u{202e}"), "{output}");
+        assert!(output.contains("Órbita"));
+        // One table row: the name's line break did not start another.
+        assert_eq!(
+            output.lines().filter(|line| line.contains("2:7")).count(),
+            1
+        );
     }
 
     #[test]
