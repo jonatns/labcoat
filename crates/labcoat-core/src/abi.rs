@@ -146,6 +146,17 @@ pub fn validate(bytes: &[u8]) -> std::result::Result<(), String> {
     parse(bytes).map(|_| ())
 }
 
+/// The return type the ABI declares for `method`, such as `u128` or
+/// `AlkaneId`. `None` when the ABI is invalid or has no such method.
+pub fn method_returns(bytes: &[u8], method: &str) -> Option<String> {
+    parse(bytes)
+        .ok()?
+        .methods
+        .into_iter()
+        .find(|entry| entry.name == method)
+        .map(|entry| entry.returns)
+}
+
 /// Resolve an exact ABI method name and encode one argument per ABI
 /// parameter into the contract's raw cellpack representation.
 pub fn resolve_method(bytes: &[u8], selector: &str, args: &CallArgs) -> Result<ResolvedMethod> {

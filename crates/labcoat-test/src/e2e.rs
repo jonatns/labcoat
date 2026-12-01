@@ -186,6 +186,36 @@ impl Outcome {
         }
     }
 
+    /// Every Alkane the call created, as `block:tx`, in trace order: the
+    /// clones a factory made, for example. Empty for a call that reverted.
+    pub fn created(&self) -> Vec<String> {
+        self.raw
+            .get("created")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+            .map(String::from)
+            .collect()
+    }
+
+    /// The Alkanes the call returned to its pointer output, as
+    /// `(block:tx, amount)`. Unless the call named another pointer, they
+    /// went to the wallet that made it. Empty for a call that reverted.
+    pub fn returned(&self) -> Vec<(String, u128)> {
+        self.raw
+            .get("returned")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(|entry| {
+                let alkane = entry.get("alkane")?.as_str()?.to_string();
+                let amount = entry.get("amount")?.as_str()?.parse().ok()?;
+                Some((alkane, amount))
+            })
+            .collect()
+    }
+
     /// The created contract's `block:tx` id (deploy outcomes).
     pub fn alkanes_id(&self) -> Result<String> {
         self.raw
@@ -420,6 +450,19 @@ impl E2e {
     /// Simulate a method that returns a uint and decode it.
     pub fn simulate_uint(&self, contract: &str, method: &str, args: &[&str]) -> Result<u128> {
         Self::decode_uint(method, self.simulate(contract, method, args)?)
+    }
+
+    /// Simulate a method that returns text, such as a name, and decode it.
+    pub fn simulate_text(&self, contract: &str, method: &str, args: &[&str]) -> Result<String> {
+        let result = self.simulate(contract, method, args)?;
+        if result.get("status").and_then(Value::as_str) != Some("success") {
+            bail!("simulation of {method} failed: {result}");
+        }
+        result
+            .pointer("/decoded/string")
+            .and_then(Value::as_str)
+            .map(String::from)
+            .ok_or_else(|| anyhow!("{method} did not decode to text: {result}"))
     }
 
     fn decode_uint(method: &str, result: Value) -> Result<u128> {
@@ -677,5 +720,32 @@ impl Deploy {
     pub fn wallet(mut self, wallet: &Wallet) -> Self {
         self.wallet = Some(wallet.clone());
         self
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_outcome_reads_what_the_call_created_and_returned() {
+        let outcome = Outcome {
+            status: "success".into(),
+            txid: "ab".into(),
+            revert_reason: None,
+            raw: serde_json::json!({
+                "created": ["2:4"],
+                "returned": [{"alkane": "2:4", "amount": "1"}]
+            }),
+        };
+        assert_eq!(outcome.created(), vec!["2:4".to_string()]);
+        assert_eq!(outcome.returned(), vec![("2:4".to_string(), 1)]);
+
+        let quiet = Outcome {
+            raw: serde_json::json!({}),
+            ..outcome
+        };
+        assert!(quiet.created().is_empty());
+        assert!(quiet.returned().is_empty());
     }
 }

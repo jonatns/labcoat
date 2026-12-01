@@ -385,6 +385,9 @@ struct ResolvedInvocation {
     target: String,
     abi_source: Option<AbiSource>,
     local_build_status: LocalBuildStatus,
+    /// The return type the ABI declares, when the method was resolved by
+    /// name.
+    returns: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
@@ -487,6 +490,7 @@ async fn resolve_invocation(
             target,
             abi_source: None,
             local_build_status,
+            returns: None,
         }
     } else {
         let local_abi = if abi_contract.is_none() && local_build_status == LocalBuildStatus::Matches
@@ -520,6 +524,7 @@ async fn resolve_invocation(
             selector,
             &labcoat_core::abi::CallArgs::Positional(args.to_vec()),
         )?;
+        let returns = labcoat_core::abi::method_returns(&abi, &method.name);
         ResolvedInvocation {
             opcode: method.opcode,
             method: Some(method.name),
@@ -527,6 +532,7 @@ async fn resolve_invocation(
             target,
             abi_source: Some(abi_source),
             local_build_status,
+            returns,
         }
     };
     Ok((block, tx, invocation))
@@ -1267,10 +1273,35 @@ pub async fn call(
             },
         )
         .await?;
-        Ok(invocation.enrich(serde_json::to_value(outcome).expect("serializable call outcome")))
+        let effects = call_effects(&outcome);
+        let mut value = serde_json::to_value(outcome).expect("serializable call outcome");
+        if let (Some(object), serde_json::Value::Object(effects)) = (value.as_object_mut(), effects)
+        {
+            object.extend(effects);
+        }
+        Ok(invocation.enrich(value))
     }
     .await;
     ("call", to_envelope(res))
+}
+
+/// What a successful call left behind, read from its trace: the Alkanes it
+/// created (a factory's clones, for example) and the ones it returned to
+/// the pointer output. Each key is present only when it has entries.
+fn call_effects(outcome: &labcoat_core::execute::ExecuteOutcome) -> serde_json::Value {
+    let mut effects = serde_json::Map::new();
+    if outcome.status != "success" {
+        return serde_json::Value::Object(effects);
+    }
+    let created = labcoat_core::execute::find_created_alkanes(&outcome.traces);
+    if !created.is_empty() {
+        effects.insert("created".into(), serde_json::json!(created));
+    }
+    let returned = labcoat_core::execute::find_returned_alkanes(&outcome.traces);
+    if !returned.is_empty() {
+        effects.insert("returned".into(), serde_json::json!(returned));
+    }
+    serde_json::Value::Object(effects)
 }
 
 pub async fn exchange(
@@ -1518,7 +1549,7 @@ pub async fn simulate(
         async {
             let (block, tx, invocation) =
                 resolve_invocation(ctx, contract, selector, args, abi_contract, "simulate").await?;
-            let outcome = toolkit::simulate(
+            let mut outcome = toolkit::simulate(
                 &ctx.config,
                 block,
                 tx,
@@ -1526,6 +1557,9 @@ pub async fn simulate(
                 &invocation.cellpack_args,
             )
             .await?;
+            if let Some(returns) = &invocation.returns {
+                outcome.decode_as(returns);
+            }
             Ok(invocation
                 .enrich(serde_json::to_value(outcome).expect("serializable simulate outcome")))
         }
@@ -2027,6 +2061,7 @@ mod deployment_tests {
             target: "4:2".into(),
             abi_source: Some(AbiSource::LocalBuild),
             local_build_status: LocalBuildStatus::Matches,
+            returns: Some("u128".into()),
         };
         let result = invocation.enrich(serde_json::json!({ "status": "success" }));
         assert_eq!(result["target"], "4:2");
@@ -2043,6 +2078,7 @@ mod deployment_tests {
             target: "4:2".into(),
             abi_source: None,
             local_build_status: LocalBuildStatus::Unavailable,
+            returns: None,
         };
         assert!(numeric.metadata()["abiSource"].is_null());
         assert!(numeric.metadata()["method"].is_null());

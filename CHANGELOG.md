@@ -4,6 +4,17 @@ All notable Labcoat CLI and test-harness changes are documented here. Releases u
 
 ## [Unreleased]
 
+### Added
+
+- report what a call left behind: `labcoat call` lists the Alkanes it created (`Created`, `result.created`), such as the clone a factory or an NFT collection makes, and the Alkanes its outermost call returned to the pointer output (`Returned`, `result.returned` as `{ alkane, amount }`). Minting used to say nothing of the new Alkane's id, which had to be read out of the trace. In `labcoat-test`, `Outcome::created()` and `Outcome::returned()` read them in `tests/e2e.rs`, and `E2e::simulate_text` decodes a read that returns text
+- show an `AlkaneId` result as `block:tx`: `labcoat simulate` decodes data by the return type the method's ABI declares, as `result.decoded.alkaneId`. It printed the 32 bytes as hex
+- list each Alkane's name and symbol in `labcoat balance`, in id order, and warn about an Alkane whose name or symbol the indexer could not read. The indexer gives opcodes `99` and `100` 100,000 fuel, and a name that asks another contract for it takes more, so wallets show the token without a name
+- add an NFT tutorial: a collection that mints orbitals, each an Alkane with a supply of one cloned from an orbital template, tested natively and on the network, then minted, inspected, and transferred
+
+### Fixed
+
+- show the result of a call's own method on the `Return` line of `labcoat call`. It showed the first return in the trace, which for a contract that calls another one on the way was the inner call's result
+
 ## [0.5.0](https://github.com/jonatns/labcoat/compare/cli-v0.4.0...cli-v0.5.0) - 2026-11-28
 
 ### Breaking changes

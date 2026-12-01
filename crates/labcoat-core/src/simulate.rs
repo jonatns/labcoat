@@ -31,6 +31,35 @@ pub struct DecodedData {
     /// Little-endian integer value of the data (decimal string), when it fits.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub uint: Option<String>,
+    /// `block:tx`, when the method's ABI declares it returns an `AlkaneId`
+    /// and the data is one: two little-endian `u128`s, 32 bytes.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub alkane_id: Option<String>,
+}
+
+impl SimulateOutcome {
+    /// Decode the data as the ABI return type `returns` declares, where
+    /// that type has a decoding beyond the generic ones.
+    pub fn decode_as(&mut self, returns: &str) {
+        if returns != "AlkaneId" {
+            return;
+        }
+        let hex = self.data.strip_prefix("0x").unwrap_or(&self.data);
+        if let Ok(bytes) = hex::decode(hex) {
+            self.decoded.alkane_id = decode_alkane_id(&bytes);
+        }
+    }
+}
+
+/// `block:tx` from an `AlkaneId`'s 32 bytes: block, then tx, each a
+/// little-endian `u128`. `None` for data of any other length.
+pub fn decode_alkane_id(data: &[u8]) -> Option<String> {
+    if data.len() != 32 {
+        return None;
+    }
+    let block = u128::from_le_bytes(data[..16].try_into().ok()?);
+    let tx = u128::from_le_bytes(data[16..].try_into().ok()?);
+    Some(format!("{block}:{tx}"))
 }
 
 pub async fn simulate(
@@ -146,12 +175,34 @@ fn decode_data(data: &[u8]) -> DecodedData {
         None
     };
 
-    DecodedData { string, uint }
+    DecodedData {
+        string,
+        uint,
+        alkane_id: None,
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn decodes_an_alkane_id_only_when_the_abi_returns_one() {
+        let mut bytes = 2u128.to_le_bytes().to_vec();
+        bytes.extend_from_slice(&3u128.to_le_bytes());
+        let mut outcome = SimulateOutcome {
+            status: "success".into(),
+            gas_used: 0,
+            error: None,
+            data: format!("0x{}", hex::encode(&bytes)),
+            decoded: decode_data(&bytes),
+        };
+        outcome.decode_as("Vec<u8>");
+        assert!(outcome.decoded.alkane_id.is_none());
+        outcome.decode_as("AlkaneId");
+        assert_eq!(outcome.decoded.alkane_id.as_deref(), Some("2:3"));
+        assert_eq!(decode_alkane_id(&bytes[..16]), None);
+    }
 
     #[test]
     fn decodes_printable_string() {

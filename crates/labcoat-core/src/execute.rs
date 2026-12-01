@@ -1478,6 +1478,73 @@ fn scan_execution_events(events: &[serde_json::Value]) -> Option<(String, Option
     status
 }
 
+/// One Alkane amount a call handed back.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ReturnedAlkane {
+    /// `block:tx`.
+    pub alkane: String,
+    /// Decimal amount.
+    pub amount: String,
+}
+
+/// The Alkanes each protostone's outermost call returned, in trace order:
+/// what the transaction left at the protostone's pointer output. A
+/// reverted call returns nothing, and transfers between nested calls are
+/// not counted.
+pub fn find_returned_alkanes(traces: &Option<Vec<serde_json::Value>>) -> Vec<ReturnedAlkane> {
+    let mut out = Vec::new();
+    let Some(traces) = traces else {
+        return out;
+    };
+    for trace in traces {
+        let events = trace
+            .get("trace")
+            .or_else(|| trace.get("events"))
+            .and_then(|events| events.as_array())
+            .map(Vec::as_slice)
+            .or_else(|| trace.as_array().map(Vec::as_slice))
+            .unwrap_or_default();
+        let mut depth = 0usize;
+        for event in events {
+            let kind = event
+                .get("type")
+                .or_else(|| event.get("event"))
+                .and_then(|kind| kind.as_str());
+            match kind {
+                Some("call" | "delegatecall" | "staticcall") => depth += 1,
+                Some(end @ ("return" | "revert")) => {
+                    if depth == 1 && end == "return" {
+                        let transfers = event
+                            .get("alkane_transfers")
+                            .or_else(|| event.get("alkaneTransfers"))
+                            .and_then(|transfers| transfers.as_array())
+                            .into_iter()
+                            .flatten();
+                        for transfer in transfers {
+                            let id = transfer
+                                .get("alkane_id")
+                                .or_else(|| transfer.get("id"))
+                                .and_then(extract_id);
+                            let amount = transfer.get("amount").or_else(|| transfer.get("value"));
+                            let amount = match amount {
+                                Some(serde_json::Value::Number(n)) => Some(n.to_string()),
+                                Some(serde_json::Value::String(s)) => Some(s.clone()),
+                                _ => None,
+                            };
+                            if let (Some(alkane), Some(amount)) = (id, amount) {
+                                out.push(ReturnedAlkane { alkane, amount });
+                            }
+                        }
+                    }
+                    depth = depth.saturating_sub(1);
+                }
+                _ => {}
+            }
+        }
+    }
+    out
+}
+
 /// Skip the "0x" prefix and 4-byte selector, then interpret the rest as
 /// UTF-8.
 pub fn decode_revert_reason(hex_str: &str) -> Option<String> {
@@ -1508,6 +1575,43 @@ mod tests {
             find_return_status(&traces),
             ("revert".into(), Some("outer call failed".into()))
         );
+    }
+
+    #[test]
+    fn returned_alkanes_are_what_the_outermost_call_handed_back() {
+        let id = |tx: u64| serde_json::json!({"block": 2, "tx": tx});
+        let traces = Some(vec![
+            serde_json::json!({"trace": [
+                {"type": "call", "target": id(2)},
+                {"type": "create_alkane", "alkane_id": id(3)},
+                {"type": "call", "target": id(3)},
+                {"type": "return", "alkane_transfers": [{"alkane_id": id(3), "amount": 1}]},
+                {"type": "return", "alkane_transfers": [
+                    {"alkane_id": id(3), "amount": 1},
+                    {"alkane_id": id(9), "amount": "500"}
+                ]}
+            ]}),
+            // A reverted protostone returns nothing.
+            serde_json::json!({"trace": [
+                {"type": "call", "target": id(2)},
+                {"type": "revert", "alkane_transfers": [{"alkane_id": id(4), "amount": 1}]}
+            ]}),
+        ]);
+        assert_eq!(
+            find_returned_alkanes(&traces),
+            vec![
+                ReturnedAlkane {
+                    alkane: "2:3".into(),
+                    amount: "1".into()
+                },
+                ReturnedAlkane {
+                    alkane: "2:9".into(),
+                    amount: "500".into()
+                },
+            ]
+        );
+        assert_eq!(find_created_alkanes(&traces), vec!["2:3".to_string()]);
+        assert!(find_returned_alkanes(&None).is_empty());
     }
 
     #[test]
