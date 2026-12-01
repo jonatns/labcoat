@@ -277,6 +277,15 @@ enum Commands {
         #[arg(long)]
         dry_run: bool,
     },
+    /// Send an Alkane to an address, without calling any contract
+    Transfer {
+        /// Alkane to send: labcoat.lock name or block:tx id
+        alkane: String,
+        /// Exact quantity to send (an NFT such as an orbital is 1)
+        amount: u128,
+        /// Recipient bitcoin address
+        to: String,
+    },
     /// Atomically exchange one wallet's Alkane asset for another wallet's asset
     Exchange {
         /// Asset sold by the seller: labcoat.lock name or block:tx id
@@ -809,6 +818,17 @@ async fn run(cli: Cli, e2e_setup: Result<(), contract::EnvelopeError>) -> i32 {
             } else {
                 contract::call(&ctx, &contract, &selector, &args, &tx, abi.as_deref()).await
             };
+            progress.finish();
+            finish_broadcast(json, cmd_name, res, output_options)
+        }
+        Commands::Transfer { alkane, amount, to } => {
+            if !json {
+                ctx.announce_target();
+            }
+            ctx.warn_unkeyed_subfrost();
+            let progress =
+                output::Progress::new("Signing and broadcasting transfer…", signing_spinner);
+            let (cmd_name, res) = contract::transfer(&ctx, &alkane, amount, &to).await;
             progress.finish();
             finish_broadcast(json, cmd_name, res, output_options)
         }

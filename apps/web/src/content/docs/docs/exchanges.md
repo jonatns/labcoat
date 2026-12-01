@@ -7,6 +7,10 @@ An atomic exchange moves a seller's Alkane asset to a buyer and the buyer's
 payment asset to the seller in a single Bitcoin transaction. Either both
 transfers happen or neither does.
 
+To give an asset away without taking anything in return, use
+`labcoat transfer <asset> <amount> <address>` instead: one wallet, one edict,
+no contract call.
+
 Amounts are complete quantities in base units: the buyer receives exactly the
 offered amount and the seller receives exactly the payment amount. Assets are
 `labcoat.lock` names or `block:tx` IDs. The buyer's wallet pays the network

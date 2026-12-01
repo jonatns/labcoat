@@ -199,6 +199,15 @@ calls, balances, mining). That network has its own chain, port, wallet, and
 deployment records under `.labcoat/e2e/`; a run never resets the chain
 `labcoat up` started. A filter that matches no test fails.
 
+Send an Alkane to an address without calling any contract. The edict moves
+exactly the amount given to the recipient; anything else the spent outputs
+carry returns to the wallet. The result reports the recipient's balance once
+indexed (no contract runs, so there is no trace to read):
+
+```bash
+labcoat transfer token 100 bcrt1p... --json
+```
+
 Swap two Alkane assets atomically between two wallets in one transaction.
 On Labcoat Network one command signs with both keystores (the project
 wallet is the buyer); on public networks use the seller-last PSBT ceremony

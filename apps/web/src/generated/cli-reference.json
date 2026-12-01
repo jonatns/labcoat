@@ -681,6 +681,36 @@
       {
         "arguments": [
           {
+            "description": "Alkane to send: labcoat.lock name or block:tx id",
+            "flag": "<ALKANE>",
+            "id": "alkane",
+            "possibleValues": [],
+            "required": true
+          },
+          {
+            "description": "Exact quantity to send (an NFT such as an orbital is 1)",
+            "flag": "<AMOUNT>",
+            "id": "amount",
+            "possibleValues": [],
+            "required": true
+          },
+          {
+            "description": "Recipient bitcoin address",
+            "flag": "<TO>",
+            "id": "to",
+            "possibleValues": [],
+            "required": true
+          }
+        ],
+        "description": "Send an Alkane to an address, without calling any contract",
+        "name": "transfer",
+        "path": "labcoat transfer",
+        "subcommands": [],
+        "usage": "transfer <ALKANE> <AMOUNT> <TO>"
+      },
+      {
+        "arguments": [
+          {
             "description": "Asset sold by the seller: labcoat.lock name or block:tx id",
             "flag": "<OFFERED>",
             "id": "offered",
