@@ -4,6 +4,8 @@ All notable Labcoat CLI and test-harness changes are documented here. Releases u
 
 ## [Unreleased]
 
+## [0.6.0](https://github.com/jonatns/labcoat/compare/cli-v0.5.0...cli-v0.6.0) - 2026-12-01
+
 ### Added
 
 - send an Alkane to an address without calling a contract: `labcoat transfer <alkane> <amount> <address>` spends the wallet's outputs that hold the Alkane and writes one edict-only protostone, so the amount goes to the recipient and anything else those outputs carry returns to the wallet. No contract runs, so instead of a trace the result reports the recipient's balance once the block is indexed, or `pending` on a public network that has not confirmed it. A zero amount and an address of another network are refused before the wallet is touched
