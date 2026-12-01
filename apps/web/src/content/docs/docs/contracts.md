@@ -187,9 +187,9 @@ contract that answers with other bytes makes `labcoat balance`, exchanges, and
 The indexer reads them with 100,000 fuel each. A name that takes more, for
 example one that asks another contract, reads as unknown, and wallets show the
 token without one. Keep both methods to a storage read: a contract that
-derives its name from elsewhere can copy it into storage when it initializes,
-as the [orbitals tutorial](/docs/tutorials/orbitals/) does. `labcoat balance`
-lists each Alkane's name and symbol and warns about any it could not read.
+derives its name from elsewhere can copy it into storage when it initializes.
+`labcoat balance` lists each Alkane's name and symbol and warns about any it
+could not read.
 
 Use ordinary shell scripts to compose multiple commands. Labcoat does not
 currently include a contract script runner.

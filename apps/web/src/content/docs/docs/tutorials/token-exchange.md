@@ -273,5 +273,3 @@ labcoat down
   `reserve` IDs you know in advance, references between contracts, and calls.
 - [An upgradeable contract](/docs/tutorials/upgradeable-contract/) puts a
   contract behind a proxy and replaces its code without changing its id.
-- [An NFT collection with orbitals](/docs/tutorials/orbitals/) mints tokens
-  with a supply of one, each an Alkane of its own.

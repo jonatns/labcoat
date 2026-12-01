@@ -22,7 +22,6 @@ const readingOrder = [
   'tutorials/first-contract',
   'tutorials/web-app',
   'tutorials/token-exchange',
-  'tutorials/orbitals',
   'tutorials/upgradeable-contract',
   'projects-configuration',
   'labcoat-network',
