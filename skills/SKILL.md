@@ -130,7 +130,8 @@ call returned to the pointer output in `result.returned`
 returns an `AlkaneId` decodes to `result.decoded.alkaneId` (`"2:3"`). The
 indexer reads names and symbols (opcodes 99 and 100) with 100,000 fuel, so
 keep them to a storage read; `labcoat balance` warns about any it could not
-read.
+read. The orbitals tutorial (https://labcoat.sh/docs/tutorials/orbitals/)
+builds an NFT collection this way.
 `labcoat balance <address> --json` lists alkanes token balances.
 
 Declare the deployment in `deploy.rs`, the project's `deploy` Cargo

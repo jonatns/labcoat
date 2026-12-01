@@ -23,6 +23,7 @@ Source: https://github.com/jonatns/labcoat
 - [Your first contract](https://labcoat.sh/docs/tutorials/first-contract/): Read the starter Counter, deploy and call it, then add a method
 - [A web app](https://labcoat.sh/docs/tutorials/web-app/): Show a contract's state in a browser page and change it with a signed transaction, with no wallet extension
 - [Tokens and exchanges](https://labcoat.sh/docs/tutorials/token-exchange/): Write a token, deploy two copies with deploy.rs, and swap atomically
+- [An NFT collection with orbitals](https://labcoat.sh/docs/tutorials/orbitals/): Mint each NFT as an Alkane of its own by cloning an orbital template, then inspect, transfer, and test it
 - [An upgradeable contract](https://labcoat.sh/docs/tutorials/upgradeable-contract/): Put a contract behind a beacon proxy and upgrade it
 
 ## Contracts and deployments

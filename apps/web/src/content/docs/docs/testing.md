@@ -175,3 +175,6 @@ Key `labcoat_test::e2e::E2e` helpers:
   test.
 - [upgradeable-counter](https://github.com/jonatns/labcoat/tree/main/docs/examples/upgradeable-counter):
   a contract behind a beacon proxy tested through `tests/e2e.rs`.
+- [orbitals](https://github.com/jonatns/labcoat/tree/main/docs/examples/orbitals):
+  a collection that clones an orbital template for every mint, from the
+  [orbitals tutorial](/docs/tutorials/orbitals/).

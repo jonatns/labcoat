@@ -59,6 +59,7 @@ export default defineConfig({
             { label: 'Your first contract', slug: 'docs/tutorials/first-contract' },
             { label: 'A web app', slug: 'docs/tutorials/web-app' },
             { label: 'Tokens & exchanges', slug: 'docs/tutorials/token-exchange' },
+            { label: 'NFTs with orbitals', slug: 'docs/tutorials/orbitals' },
             { label: 'An upgradeable contract', slug: 'docs/tutorials/upgradeable-contract' },
           ],
         },
