@@ -2053,7 +2053,7 @@
         "name": "Dev signer"
       }
     ],
-    "version": "0.5.0"
+    "version": "0.6.0"
   },
   "schema": "labcoat/v1/docs"
 }

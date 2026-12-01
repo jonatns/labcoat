@@ -4,8 +4,11 @@ All notable Labcoat CLI and test-harness changes are documented here. Releases u
 
 ## [Unreleased]
 
+## [0.6.0](https://github.com/jonatns/labcoat/compare/cli-v0.5.0...cli-v0.6.0) - 2026-12-01
+
 ### Added
 
+- send an Alkane to an address without calling a contract: `labcoat transfer <alkane> <amount> <address>` spends the wallet's outputs that hold the Alkane and writes one edict-only protostone, so the amount goes to the recipient and anything else those outputs carry returns to the wallet. No contract runs, so instead of a trace the result reports the recipient's balance once the block is indexed, or `pending` on a public network that has not confirmed it. A zero amount and an address of another network are refused before the wallet is touched
 - report what a call left behind: `labcoat call` lists the Alkanes it created (`Created`, `result.created`), such as the clone a factory or an NFT collection makes, and the Alkanes its outermost call returned to the pointer output (`Returned`, `result.returned` as `{ alkane, amount }`). A clone whose initializer reverted is left out even when the contract that made it carried on, since the chain keeps no such clone, and ids past `u64::MAX` are kept. Minting used to say nothing of the new Alkane's id, which had to be read out of the trace. In `labcoat-test`, `Outcome::created()` and `Outcome::returned()` read them in `tests/e2e.rs`, and `E2e::simulate_text` decodes a read's return data as UTF-8 text
 - show an `AlkaneId` result as `block:tx`: `labcoat simulate` decodes data by the return type the method's ABI declares, as `result.decoded.alkaneId`. It printed the 32 bytes as hex
 - list each Alkane's name and symbol in `labcoat balance`, in id order, and warn about an Alkane whose name or symbol the indexer could not read. The indexer gives opcodes `99` and `100` 100,000 fuel, and a name that asks another contract for it takes more, so wallets show the token without a name. Control characters and text-reordering characters in a name or symbol print as `\u{..}` escapes, so a token cannot rewrite the table; `--json` keeps the original text

@@ -5,7 +5,7 @@ editUrl: false
 ---
 
 :::note[Generated reference]
-Generated from Labcoat 0.5.0. Run `pnpm sync:web-reference` from the repository root after changing CLI or MCP metadata. For a single self-contained terminal printout matching your installed release, run `labcoat docs --llm`.
+Generated from Labcoat 0.6.0. Run `pnpm sync:web-reference` from the repository root after changing CLI or MCP metadata. For a single self-contained terminal printout matching your installed release, run `labcoat docs --llm`.
 :::
 
 Labcoat is the Rust-native CLI for building, testing, and operating Alkanes smart contracts on Labcoat Network, a managed local Bitcoin regtest.
