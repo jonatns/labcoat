@@ -1293,7 +1293,9 @@ fn call_effects(outcome: &labcoat_core::execute::ExecuteOutcome) -> serde_json::
     if outcome.status != "success" {
         return serde_json::Value::Object(effects);
     }
-    let created = labcoat_core::execute::find_created_alkanes(&outcome.traces);
+    // Only clones that survived: a clone whose initializer reverted is
+    // still in the trace when the contract that made it carried on.
+    let created = labcoat_core::execute::find_committed_created_alkanes(&outcome.traces);
     if !created.is_empty() {
         effects.insert("created".into(), serde_json::json!(created));
     }

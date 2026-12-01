@@ -452,17 +452,31 @@ impl E2e {
         Self::decode_uint(method, self.simulate(contract, method, args)?)
     }
 
-    /// Simulate a method that returns text, such as a name, and decode it.
+    /// Simulate a method that returns text, such as a name, and decode its
+    /// return data as UTF-8. Empty data is the empty string.
     pub fn simulate_text(&self, contract: &str, method: &str, args: &[&str]) -> Result<String> {
-        let result = self.simulate(contract, method, args)?;
+        Self::decode_text(method, self.simulate(contract, method, args)?)
+    }
+
+    fn decode_text(method: &str, result: Value) -> Result<String> {
         if result.get("status").and_then(Value::as_str) != Some("success") {
             bail!("simulation of {method} failed: {result}");
         }
-        result
-            .pointer("/decoded/string")
+        let data = result
+            .get("data")
             .and_then(Value::as_str)
-            .map(String::from)
-            .ok_or_else(|| anyhow!("{method} did not decode to text: {result}"))
+            .ok_or_else(|| anyhow!("{method} returned no data: {result}"))?;
+        let hex = data.strip_prefix("0x").unwrap_or(data);
+        let bytes = (0..hex.len())
+            .step_by(2)
+            .map(|at| {
+                hex.get(at..at + 2)
+                    .and_then(|pair| u8::from_str_radix(pair, 16).ok())
+            })
+            .collect::<Option<Vec<u8>>>()
+            .ok_or_else(|| anyhow!("{method} returned data that is not hex: {result}"))?;
+        String::from_utf8(bytes)
+            .map_err(|_| anyhow!("{method} did not return UTF-8 text: {result}"))
     }
 
     fn decode_uint(method: &str, result: Value) -> Result<u128> {
@@ -726,6 +740,27 @@ impl Deploy {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn simulated_text_is_any_utf8() {
+        let result =
+            |data: &str| serde_json::json!({ "status": "success", "data": data, "decoded": {} });
+        let accented = format!(
+            "0x{}",
+            "Órbita"
+                .bytes()
+                .map(|b| format!("{b:02x}"))
+                .collect::<String>()
+        );
+        assert_eq!(
+            E2e::decode_text("get_name", result(&accented)).unwrap(),
+            "Órbita"
+        );
+        assert_eq!(E2e::decode_text("get_name", result("0x")).unwrap(), "");
+        assert!(E2e::decode_text("get_name", result("0xff")).is_err());
+        let reverted = serde_json::json!({ "status": "revert", "data": "0x" });
+        assert!(E2e::decode_text("get_name", reverted).is_err());
+    }
 
     #[test]
     fn an_outcome_reads_what_the_call_created_and_returned() {

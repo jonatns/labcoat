@@ -1692,6 +1692,26 @@ fn transfer_document(value: &Value) -> Document {
 /// view reverted, or ran out of the fuel the indexer allows it.
 const UNREADABLE_METADATA: &str = "{REVERT}";
 
+/// Text a contract chose, such as a token's name, made safe to print in one
+/// table cell: control characters (line breaks and terminal escape
+/// sequences among them) and characters that reorder text become `\u{..}`
+/// escapes. JSON output keeps the original.
+fn escape_untrusted(text: &str) -> String {
+    let mut escaped = String::with_capacity(text.len());
+    for character in text.chars() {
+        let reorders = matches!(
+            character,
+            '\u{061c}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}'
+        );
+        if character.is_control() || reorders {
+            escaped.push_str(&format!("\\u{{{:x}}}", character as u32));
+        } else {
+            escaped.push(character);
+        }
+    }
+    escaped
+}
+
 fn balance_document(value: &Value) -> Document {
     let mut document = Document::default();
     document.headline(Tone::Info, "Alkanes balances");
@@ -1728,7 +1748,7 @@ fn balance_document(value: &Value) -> Document {
                 if text == UNREADABLE_METADATA {
                     None
                 } else {
-                    Some(text)
+                    Some(escape_untrusted(&text))
                 }
             };
             let (name, symbol) = (metadata("name"), metadata("symbol"));
@@ -2313,6 +2333,30 @@ mod tests {
             "balances":[{"alkane_id":{"block":2,"tx":1},"balance":5,"name":"A","symbol":"A"}]
         });
         assert!(!render_plain("balance", &readable, false, 200).contains("did not answer"));
+    }
+
+    #[test]
+    fn balances_escape_control_characters_in_names() {
+        let value = serde_json::json!({
+            "address":"bcrt1q",
+            "balances":[{
+                "alkane_id":{"block":2,"tx":7},
+                "balance":1,
+                "name":"Evil\n2:1     Fake  9999\u{1b}[2J\u{202e}",
+                "symbol":"Órbita"
+            }]
+        });
+        let output = render_plain("balance", &value, false, 200);
+        assert!(!output.contains('\u{1b}'));
+        assert!(!output.contains('\u{202e}'));
+        assert!(output.contains(r"Evil\u{a}2:1"), "{output}");
+        assert!(output.contains(r"\u{1b}[2J\u{202e}"), "{output}");
+        assert!(output.contains("Órbita"));
+        // One table row: the name's line break did not start another.
+        assert_eq!(
+            output.lines().filter(|line| line.contains("2:7")).count(),
+            1
+        );
     }
 
     #[test]

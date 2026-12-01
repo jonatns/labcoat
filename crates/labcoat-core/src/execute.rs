@@ -1377,8 +1377,10 @@ fn extract_id(value: &serde_json::Value) -> Option<String> {
     let block = value.get("block")?;
     let tx = value.get("tx")?;
     let to_num = |v: &serde_json::Value| -> Option<u128> {
-        if let Some(n) = v.as_u64() {
-            return Some(n as u128);
+        // Trace ids are u128s, which serialize as JSON numbers past
+        // u64::MAX: read the number's digits rather than `as_u64`.
+        if let serde_json::Value::Number(n) = v {
+            return n.to_string().parse().ok();
         }
         let s = v.as_str()?;
         if let Some(hex) = s.strip_prefix("0x") {
@@ -1487,6 +1489,104 @@ pub struct ReturnedAlkane {
     pub amount: String,
 }
 
+/// The events of one protostone's trace: the `trace` (or `events`) array of
+/// a wrapper object, or the array itself.
+fn protostone_events(trace: &serde_json::Value) -> &[serde_json::Value] {
+    trace
+        .get("trace")
+        .or_else(|| trace.get("events"))
+        .and_then(|events| events.as_array())
+        .map(Vec::as_slice)
+        .or_else(|| trace.as_array().map(Vec::as_slice))
+        .unwrap_or_default()
+}
+
+fn event_kind(event: &serde_json::Value) -> Option<&str> {
+    event
+        .get("type")
+        .or_else(|| event.get("event"))
+        .and_then(|kind| kind.as_str())
+}
+
+fn is_call_event(event: &serde_json::Value) -> bool {
+    matches!(
+        event_kind(event),
+        Some("call" | "delegatecall" | "staticcall")
+    )
+}
+
+/// The id a creation event names.
+fn created_id(event: &serde_json::Value) -> Option<String> {
+    if !matches!(event_kind(event), Some("create_alkane" | "create")) {
+        return None;
+    }
+    ["alkane_id", "new_alkane", "data"]
+        .iter()
+        .find_map(|key| event.get(*key).and_then(extract_id))
+}
+
+/// Every Alkane the traces created that still exists afterwards, in trace
+/// order without duplicates.
+///
+/// The indexer records a clone's creation before its initializer runs, and
+/// keeps the event when that initializer reverts, although the chain keeps
+/// no clone. A contract that catches the failure can still return
+/// successfully, so a creation counts only when the call frame it belongs to,
+/// and every frame around it, returned. A creation followed by a call to the
+/// created id belongs to that call; any other belongs to the frame it
+/// appears in.
+pub fn find_committed_created_alkanes(traces: &Option<Vec<serde_json::Value>>) -> Vec<String> {
+    let mut committed: Vec<String> = Vec::new();
+    for trace in traces.iter().flatten() {
+        let events = protostone_events(trace);
+        // The creations of each open call frame.
+        let mut frames: Vec<Vec<String>> = Vec::new();
+        // Creations the next call, to the same id, takes over.
+        let mut next_frame: Vec<String> = Vec::new();
+        for (index, event) in events.iter().enumerate() {
+            if let Some(id) = created_id(event) {
+                let next = events.get(index + 1);
+                let initialized_next = next.is_some_and(|next| {
+                    is_call_event(next)
+                        && next.get("target").and_then(extract_id) == Some(id.clone())
+                });
+                match frames.last_mut() {
+                    _ if initialized_next => next_frame.push(id),
+                    Some(frame) => frame.push(id),
+                    // Outside any call: kept only if a call follows that
+                    // returns, like a deploy's own contract.
+                    None => next_frame.push(id),
+                }
+                continue;
+            }
+            match event_kind(event) {
+                Some("call" | "delegatecall" | "staticcall") => {
+                    frames.push(std::mem::take(&mut next_frame));
+                }
+                Some("return") => {
+                    let Some(frame) = frames.pop() else { continue };
+                    match frames.last_mut() {
+                        Some(parent) => parent.extend(frame),
+                        None => {
+                            for id in frame {
+                                if !committed.contains(&id) {
+                                    committed.push(id);
+                                }
+                            }
+                        }
+                    }
+                }
+                Some("revert") => {
+                    frames.pop();
+                    next_frame.clear();
+                }
+                _ => {}
+            }
+        }
+    }
+    committed
+}
+
 /// The Alkanes each protostone's outermost call returned, in trace order:
 /// what the transaction left at the protostone's pointer output. A
 /// reverted call returns nothing, and transfers between nested calls are
@@ -1497,20 +1597,10 @@ pub fn find_returned_alkanes(traces: &Option<Vec<serde_json::Value>>) -> Vec<Ret
         return out;
     };
     for trace in traces {
-        let events = trace
-            .get("trace")
-            .or_else(|| trace.get("events"))
-            .and_then(|events| events.as_array())
-            .map(Vec::as_slice)
-            .or_else(|| trace.as_array().map(Vec::as_slice))
-            .unwrap_or_default();
+        let events = protostone_events(trace);
         let mut depth = 0usize;
         for event in events {
-            let kind = event
-                .get("type")
-                .or_else(|| event.get("event"))
-                .and_then(|kind| kind.as_str());
-            match kind {
+            match event_kind(event) {
                 Some("call" | "delegatecall" | "staticcall") => depth += 1,
                 Some(end @ ("return" | "revert")) => {
                     if depth == 1 && end == "return" {
@@ -1612,6 +1702,86 @@ mod tests {
         );
         assert_eq!(find_created_alkanes(&traces), vec!["2:3".to_string()]);
         assert!(find_returned_alkanes(&None).is_empty());
+    }
+
+    #[test]
+    fn a_clone_whose_initializer_reverted_was_not_created() {
+        // The shape the indexer records when a collection ignores a failed
+        // clone and returns: the creation event stays in the trace.
+        let id = |tx: u64| serde_json::json!({"block": 2, "tx": tx});
+        let traces = Some(vec![serde_json::json!({"trace": [
+            {"type": "call", "target": id(3)},
+            {"type": "create_alkane", "alkane_id": id(4)},
+            {"type": "call", "target": id(4)},
+            {"type": "revert", "error_message": "refusing index 999"},
+            {"type": "create_alkane", "alkane_id": id(5)},
+            {"type": "call", "target": id(5)},
+            {"type": "return"},
+            {"type": "return"}
+        ]})]);
+        assert_eq!(
+            find_committed_created_alkanes(&traces),
+            vec!["2:5".to_string()]
+        );
+    }
+
+    #[test]
+    fn a_reverted_ancestor_discards_the_clones_inside_it() {
+        let id = |tx: u64| serde_json::json!({"block": 2, "tx": tx});
+        let traces = Some(vec![
+            serde_json::json!({"trace": [
+                {"type": "call", "target": id(2)},
+                // A helper the outer call ignores the failure of.
+                {"type": "call", "target": id(9)},
+                {"type": "create_alkane", "alkane_id": id(3)},
+                {"type": "call", "target": id(3)},
+                {"type": "return"},
+                {"type": "revert"},
+                {"type": "return"}
+            ]}),
+            // A protostone that reverted as a whole.
+            serde_json::json!({"trace": [
+                {"type": "call", "target": id(2)},
+                {"type": "create_alkane", "alkane_id": id(4)},
+                {"type": "call", "target": id(4)},
+                {"type": "return"},
+                {"type": "revert"}
+            ]}),
+        ]);
+        assert!(find_committed_created_alkanes(&traces).is_empty());
+    }
+
+    #[test]
+    fn a_creation_without_its_own_call_belongs_to_the_frame_it_is_in() {
+        let id = |tx: u64| serde_json::json!({"block": 2, "tx": tx});
+        let traces = Some(vec![serde_json::json!({"trace": [
+            {"type": "create_alkane", "alkane_id": id(1)},
+            {"type": "call", "target": id(1)},
+            {"type": "create_alkane", "alkane_id": id(2)},
+            {"type": "return"}
+        ]})]);
+        assert_eq!(
+            find_committed_created_alkanes(&traces),
+            vec!["2:1".to_string(), "2:2".to_string()]
+        );
+    }
+
+    #[test]
+    fn full_width_ids_are_kept() {
+        let big = u128::MAX;
+        let traces = Some(vec![serde_json::json!({"trace": [
+            {"type": "call", "target": {"block": 2, "tx": 2}},
+            {"type": "return", "alkane_transfers": [
+                {"alkane_id": {"block": 4, "tx": big}, "amount": big}
+            ]}
+        ]})]);
+        assert_eq!(
+            find_returned_alkanes(&traces),
+            vec![ReturnedAlkane {
+                alkane: format!("4:{big}"),
+                amount: big.to_string(),
+            }]
+        );
     }
 
     #[test]
