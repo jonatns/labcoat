@@ -18,19 +18,19 @@
     "test:lighthouse": "lhci autorun"
   },
   "dependencies": {
-    "@astrojs/sitemap": "^3.7.6",
-    "@astrojs/starlight": "^0.41.11",
-    "@fontsource-variable/ibm-plex-sans": "5.2.8",
-    "@fontsource/ibm-plex-mono": "5.2.7",
-    "astro": "^7.4.13"
+    "@astrojs/sitemap": "^3.7.7",
+    "@astrojs/starlight": "^0.43.2",
+    "@fontsource-variable/ibm-plex-sans": "5.3.1",
+    "@fontsource/ibm-plex-mono": "5.3.2",
+    "astro": "^7.4.14"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
-    "@axe-core/playwright": "^4.14.0",
+    "@axe-core/playwright": "^4.14.1",
     "@lhci/cli": "^0.16.1",
-    "@playwright/test": "^1.65.1",
+    "@playwright/test": "^1.65.2",
     "@types/node": "^24.19.2",
-    "sharp": "^0.35.5",
+    "sharp": "^0.35.6",
     "typescript": "~5.9.3"
   }
 }
