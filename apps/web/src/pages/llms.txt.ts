@@ -14,6 +14,7 @@ Source: https://github.com/jonatns/labcoat
 
 ## Start here
 - [Overview](https://labcoat.sh/docs/): Product model and supported interface
+- [Playground](https://labcoat.sh/docs/playground/): Run examples in a browser, compile Rust and deploy on regtest and export a project
 - [Installation](https://labcoat.sh/docs/getting-started/installation/): Native macOS and Linux installation
 - [Quick start](https://labcoat.sh/docs/getting-started/quickstart/): Empty directory to decoded trace
 - [Agent onboarding](https://labcoat.sh/agent-onboarding/SKILL.md): The procedure a coding agent follows to install Labcoat, create a project, and run the Counter starter through one increment. The prompt that points an agent at it: https://labcoat.sh/agent-prompt.txt

@@ -9,6 +9,11 @@ replaced while its id and its stored count stay put. You will write a
 deployment script, review its plan and deploy it on Labcoat Network, deploy
 an upgrade, and see what Labcoat refuses to change.
 
+Try the plain Counter first. Increment it twice, then follow the CLI steps
+below to learn how a proxy preserves state across upgrades.
+
+**[Open in Playground](https://play.labcoat.sh/?example=counter&mode=browser)**
+
 You need a [Labcoat installation](/docs/getting-started/installation/) and
 about fifteen minutes. The first build compiles the Alkanes runtime and takes
 the longest.

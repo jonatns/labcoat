@@ -26,6 +26,13 @@ Paste this into Claude Code, Codex, or another coding agent:
 Read and follow https://labcoat.sh/agent-onboarding/SKILL.md to install Labcoat and run the Counter starter in a new project.
 ```
 
+## Try Labcoat in your browser
+
+[Open Counter in the Playground](https://play.labcoat.sh/?example=counter&mode=browser) and select **Increment**.
+The count changes from 0 to 1 without installing the CLI or connecting a wallet.
+Follow the [Playground guide](https://labcoat.sh/docs/playground/) to edit the Rust,
+deploy on regtest, and export a project for local development.
+
 ## Install
 
 ```bash

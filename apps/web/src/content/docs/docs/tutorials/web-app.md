@@ -8,6 +8,11 @@ Counter contract. You will generate a typed TypeScript client, wire one `/rpc`
 route that works on both Labcoat Network and Signet, connect a wallet, send
 signed transactions with live status updates, and handle contract reverts.
 
+Try **Increment** in the Counter example to see the interaction your app will
+implement. The wallet and RPC steps below run in your own project.
+
+**[Open in Playground](https://play.labcoat.sh/?example=counter&mode=browser)**
+
 **Prerequisites:** [Labcoat](/docs/getting-started/installation/), its
 [compilation prerequisites](/docs/getting-started/installation/#compilation-prerequisites),
 Node.js 20.9+, and basic familiarity with React and TypeScript.

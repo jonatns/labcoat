@@ -7,6 +7,11 @@ This tutorial takes the Counter contract every Labcoat project starts with
 and runs it through the whole loop: test, deploy, call, trace, change, and
 deploy again. It assumes you know some Rust and nothing about Alkanes.
 
+Try the starter Counter in your browser. Select **Increment**, then **Reset**
+to see the two state changes before you write any code.
+
+**[Open in Playground](https://play.labcoat.sh/?example=counter&mode=browser)**
+
 You need a [Labcoat installation](/docs/getting-started/installation/), its
 [compilation prerequisites](/docs/getting-started/installation/#compilation-prerequisites)
 (`labcoat doctor` checks them), and about ten minutes. The first build

@@ -47,6 +47,8 @@ export default defineConfig({
           label: 'Start here',
           items: [
             { label: 'Overview', slug: 'docs' },
+            { label: 'Playground ↗', link: 'https://play.labcoat.sh/' },
+            { label: 'Playground guide', slug: 'docs/playground' },
             { label: 'Installation', slug: 'docs/getting-started/installation' },
             { label: 'Quick start', slug: 'docs/getting-started/quickstart' },
             { label: 'Start with an agent', slug: 'docs/getting-started/agent-onboarding' },

@@ -2,6 +2,9 @@
 title: Labcoat documentation
 description: Build, test, deploy, simulate, and trace Alkanes smart contracts with one CLI and Labcoat Network.
 slug: docs
+next:
+  link: /docs/playground/
+  label: Playground guide
 ---
 
 Labcoat is the Rust-native CLI for building, testing, and operating Alkanes
@@ -12,6 +15,16 @@ deployment, calls, simulation, and decoded traces.
 :::caution[Early-stage software]
 Early-stage software for local Alkanes development. Interfaces may change before 1.0; mainnet deployment controls are not production-ready.
 :::
+
+## Try Labcoat in your browser
+
+Start with Counter and select **Increment** to watch the count change from 0 to 1.
+The [Playground guide](/docs/playground/) shows how to edit the contract and
+deploy it on regtest.
+
+**[Open in Playground](https://play.labcoat.sh/?example=counter&mode=browser)**
+
+## Install the CLI
 
 ```bash
 curl -fsSL https://labcoat.sh/install | sh
