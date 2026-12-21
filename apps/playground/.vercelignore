@@ -1,5 +1,4 @@
 .lab/
-.git/
 .vercel/
 node_modules/
 dist/
