@@ -1,0 +1,10 @@
+{
+  "contract": "Counter",
+  "methods": [
+    { "name": "initialize", "opcode": 0, "params": [], "returns": "void" },
+    { "name": "increment", "opcode": 1, "params": [], "returns": "u128" },
+    { "name": "decrement", "opcode": 2, "params": [], "returns": "u128" },
+    { "name": "reset", "opcode": 3, "params": [], "returns": "u128" },
+    { "name": "get_count", "opcode": 20, "params": [], "returns": "u128" }
+  ]
+}
