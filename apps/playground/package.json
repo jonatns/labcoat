@@ -1,0 +1,46 @@
+{
+  "name": "labcoat-playground",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "prepare:counter": "node server/prepare.mjs",
+    "build": "tsc --noEmit && vite build",
+    "start": "node server/index.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "test:ui": "node tests/browser.mjs",
+    "preview": "HOST=0.0.0.0 PORT=3000 node server/index.mjs",
+    "build:examples": "node scripts/build-examples.mjs",
+    "test:workshop": "node tests/workshop.mjs"
+  },
+  "dependencies": {
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/lang-rust": "^6.0.2",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/legacy-modes": "^6.5.5",
+    "@codemirror/lint": "^6.9.8",
+    "@codemirror/search": "^6.7.3",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.3",
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@lezer/highlight": "^1.2.5",
+    "@vercel/sandbox": "5.4.1",
+    "express": "^5.3.0",
+    "fflate": "^0.8.4",
+    "lucide-react": "^1.94.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4"
+  }
+}

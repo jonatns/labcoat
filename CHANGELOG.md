@@ -4,6 +4,10 @@ All notable Labcoat CLI and test-harness changes are documented here. Releases u
 
 ## [Unreleased]
 
+### Added
+
+- [Labcoat Playground](https://play.labcoat.sh) in `apps/playground` for editing Rust, trying four WebAssembly examples in the browser and deploying changes to Labcoat regtest.
+
 ## [0.6.0](https://github.com/jonatns/labcoat/compare/cli-v0.5.0...cli-v0.6.0) - 2026-12-01
 
 ### Added

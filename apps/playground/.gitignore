@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.lab/
+.env
+*.log
+.vercel/
+.env.*
+!.env.example
+# The compiler image uses npm ci independently of the docs workspace.
+!package-lock.json

@@ -1,0 +1,13 @@
+.lab/
+.git/
+.vercel/
+node_modules/
+dist/
+*.log
+.env*
+**/.env*
+project/.labcoat/
+project/build/
+project/target/
+project/labcoat.lock
+project/deployments/

@@ -1,0 +1,178 @@
+{
+  "counter": {
+    "hash": "2af50e970c916741f4870e6bd7790bf9b347748e619b37bbaa11e26545ab781f",
+    "wasmHash": "304293717bb86b920a3d58723dd07e20e7150bc1c85dbfed833f5e9f0151e345",
+    "abi": {
+      "contract": "Counter",
+      "methods": [
+        {
+          "name": "initialize",
+          "opcode": 0,
+          "params": [],
+          "returns": "void"
+        },
+        {
+          "name": "increment",
+          "opcode": 1,
+          "params": [],
+          "returns": "u128"
+        },
+        {
+          "name": "decrement",
+          "opcode": 2,
+          "params": [],
+          "returns": "u128"
+        },
+        {
+          "name": "reset",
+          "opcode": 3,
+          "params": [],
+          "returns": "u128"
+        },
+        {
+          "name": "get_count",
+          "opcode": 20,
+          "params": [],
+          "returns": "u128"
+        }
+      ]
+    }
+  },
+  "token": {
+    "hash": "23ef4ea7a1c70dcf421449be7e66215aaccc6e125141d9aebf5fd25400f3a035",
+    "wasmHash": "c6c7fa76e06525cb53474269eab9cea43170a995f8ec59522b6107dd30ffeeb2",
+    "abi": {
+      "contract": "Token",
+      "methods": [
+        {
+          "name": "initialize",
+          "opcode": 0,
+          "params": [],
+          "returns": "void"
+        },
+        {
+          "name": "claim",
+          "opcode": 1,
+          "params": [],
+          "returns": "u128"
+        },
+        {
+          "name": "mint",
+          "opcode": 2,
+          "params": [
+            {
+              "type": "u128",
+              "name": "amount"
+            }
+          ],
+          "returns": "u128"
+        },
+        {
+          "name": "get_count",
+          "opcode": 20,
+          "params": [],
+          "returns": "u128"
+        }
+      ]
+    }
+  },
+  "poll": {
+    "hash": "e3be253c81638050f37d4d1c95d07fdffe18ddaab910178557c6065bbfc1a8aa",
+    "wasmHash": "5627411095dc3184cfdc2f9d4bfd8d54f6c6a15af2d1a774e65fa1439ae93fd7",
+    "abi": {
+      "contract": "Poll",
+      "methods": [
+        {
+          "name": "initialize",
+          "opcode": 0,
+          "params": [],
+          "returns": "void"
+        },
+        {
+          "name": "vote_yes",
+          "opcode": 1,
+          "params": [],
+          "returns": "u128"
+        },
+        {
+          "name": "vote_no",
+          "opcode": 2,
+          "params": [],
+          "returns": "u128"
+        },
+        {
+          "name": "get_count",
+          "opcode": 20,
+          "params": [],
+          "returns": "u128"
+        }
+      ]
+    }
+  },
+  "calculator": {
+    "hash": "e9ebaa1330c43b3de1a604885fc448a3511b1e50254303d42d114351cbae0f51",
+    "wasmHash": "851dac6827121448d70c5b62332a8b5965bf707bf053df9ba8bd30cfe1f1633b",
+    "abi": {
+      "contract": "Calculator",
+      "methods": [
+        {
+          "name": "initialize",
+          "opcode": 0,
+          "params": [],
+          "returns": "void"
+        },
+        {
+          "name": "add",
+          "opcode": 1,
+          "params": [
+            {
+              "type": "u128",
+              "name": "a"
+            },
+            {
+              "type": "u128",
+              "name": "b"
+            }
+          ],
+          "returns": "u128"
+        },
+        {
+          "name": "multiply",
+          "opcode": 2,
+          "params": [
+            {
+              "type": "u128",
+              "name": "a"
+            },
+            {
+              "type": "u128",
+              "name": "b"
+            }
+          ],
+          "returns": "u128"
+        },
+        {
+          "name": "divide",
+          "opcode": 3,
+          "params": [
+            {
+              "type": "u128",
+              "name": "dividend"
+            },
+            {
+              "type": "u128",
+              "name": "divisor"
+            }
+          ],
+          "returns": "u128"
+        },
+        {
+          "name": "get_count",
+          "opcode": 20,
+          "params": [],
+          "returns": "u128"
+        }
+      ]
+    }
+  }
+}
