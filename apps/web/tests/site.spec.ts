@@ -33,7 +33,10 @@ test('homepage leads with the agent prompt, keeps the manual path, and has a key
   const start = page.getByRole('tablist', { name: 'How to start' });
   await expect(start.getByRole('tab', { name: 'Agent' })).toHaveAttribute('aria-selected', 'true');
   const hero = page.locator('.hero');
-  await expect(hero.getByRole('link', { name: 'Launch Playground' })).toHaveAttribute('href', 'https://play.labcoat.sh/');
+  const phone = await page.evaluate(() => matchMedia('(max-width: 760px)').matches);
+  const launch = hero.getByRole('link', { name: phone ? 'Try Playground' : 'Launch Playground' });
+  await expect(launch).toBeInViewport();
+  await expect(launch).toHaveAttribute('href', phone ? 'https://play.labcoat.sh/?example=counter&mode=browser' : 'https://play.labcoat.sh/');
   await expect(hero.getByRole('button', { name: 'Copy agent prompt' })).toBeVisible();
   await expect(hero.getByRole('button', { name: 'Copy install command' })).toBeHidden();
   // Just the button: the text appears only when the clipboard is unavailable.
@@ -90,6 +93,9 @@ test('Playground links open the matching starter in browser mode', async ({ page
     const link = main.locator('table').getByRole('link', { name, exact: true });
     await expect(link).toHaveAttribute('href', exampleUrl(name.toLowerCase()));
   }
+  const examples = main.locator('.table-scroll').filter({ hasText: 'Calculator' });
+  await expect(examples).toHaveCount(1);
+  expect(await examples.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
 
   for (const slug of ['installation', 'quickstart']) {
     await page.goto(`/docs/getting-started/${slug}/`);

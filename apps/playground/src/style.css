@@ -1061,13 +1061,15 @@ summary {
     min-width: 80px;
   }
 }
-@media (max-width: 760px) {
+@media (max-width: 760px), (pointer: coarse) and (max-height: 490px) and (max-width: 1000px) {
   header {
     height: 60px;
     padding: 0 12px;
   }
   .app {
-    min-height: 520px;
+    min-height: min(520px, 100dvh);
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+      env(safe-area-inset-left);
   }
   .brand span {
     display: none;
@@ -1399,7 +1401,7 @@ summary {
   width: 15px;
   height: 15px;
 }
-@media (max-width: 760px) {
+@media (max-width: 760px), (pointer: coarse) and (max-height: 490px) and (max-width: 1000px) {
   .menu.examples {
     position: fixed;
     left: 12px;
@@ -1437,5 +1439,21 @@ summary {
   }
   .counter img {
     width: 42%;
+  }
+}
+
+@media (max-height: 490px) and (max-width: 760px),
+  (max-height: 490px) and (pointer: coarse) and (max-width: 1000px) {
+  .app header {
+    height: 46px;
+  }
+  .app .mobile-tabs {
+    padding-block: 4px;
+  }
+  .app .console:not(.collapsed) {
+    height: 30dvh;
+  }
+  .app footer {
+    display: none;
   }
 }

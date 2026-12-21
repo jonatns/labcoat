@@ -108,12 +108,24 @@ try {
   assert.match(await page.locator('.abi pre').innerText(), /get_count/)
   await click('Interact')
   console.log('Edited Rust, compiler errors, code navigation, ZIP and changed WASM passed')
-  const other = await browser.newPage({ viewport: { width: 390, height: 844 } })
+  const other = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  })
   await other.goto(url)
-  await other.locator('.mobile-tabs').getByText('Interact').click()
-  if (await other.getByRole('button', { name: 'Run contract' }).isVisible())
-    await other.getByRole('button', { name: 'Run', exact: true }).click()
+  const tap = (name) => other.getByRole('button', { name, exact: true }).tap()
+  await tap('Increment')
+  await other.waitForFunction(() => document.querySelector('output')?.textContent === '1')
+  await tap('View code')
+  await tap('Edit Rust')
+  await tap('Run')
+  await other.getByText('Deployed', { exact: true }).waitFor()
+  await other.waitForFunction(() => document.querySelector('output')?.textContent === '0')
   await other.getByRole('button', { name: 'Increment' }).click()
+  await other.waitForFunction(() => document.querySelector('output')?.textContent === '1')
+  await other.reload()
+  await other.getByText('Deployed', { exact: true }).waitFor()
   await other.waitForFunction(() => document.querySelector('output')?.textContent === '1')
   await other.screenshot({ path: '.lab/phone.png' })
   assert.ok(await other.evaluate(() => document.documentElement.scrollWidth <= innerWidth))

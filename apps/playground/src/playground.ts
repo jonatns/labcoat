@@ -52,7 +52,7 @@ export async function download(
   setTimeout(() => URL.revokeObjectURL(a.href), 3000)
 }
 
-export function usePlayground(example: Example) {
+export function usePlayground(example: Example, phone: boolean) {
   const starter = example.source
   const savedKey = example.id === 'counter' ? sourceKey : sourceKey + '.' + example.id
   const [preview, setPreview] = useState<Preview>()
@@ -161,9 +161,11 @@ export function usePlayground(example: Example) {
     setIssues([])
     setPreview(undefined)
     runtime.current?.stop()
-    const worker = new BrowserRuntime(example)
-    runtime.current = worker
+    let worker: BrowserRuntime | undefined
+    runtime.current = undefined
     try {
+      worker = new BrowserRuntime(example)
+      runtime.current = worker
       const first = await worker.start()
       if (worker !== runtime.current) return
       if (first.error) throw Error(first.error)
@@ -171,7 +173,7 @@ export function usePlayground(example: Example) {
       log(example.name + ' initialized from precompiled WASM in this browser.', 'ok')
       log('Local calls use temporary storage. Press Run to deploy on regtest.')
     } catch (e) {
-      worker.stop()
+      worker?.stop()
       if (worker === runtime.current) {
         runtime.current = undefined
         fail(e)
@@ -235,7 +237,7 @@ export function usePlayground(example: Example) {
     const mode = new URLSearchParams(location.search).get('mode')
     if (mode === 'browser' && source === starter) void tryBrowser()
     else if (restore) void run(source, true)
-    else if (import.meta.env.VITE_HOSTED !== '1' && !location.search && source === starter)
+    else if (!phone && import.meta.env.VITE_HOSTED !== '1' && !location.search && source === starter)
       void run(source)
     else {
       log(

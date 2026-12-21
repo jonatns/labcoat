@@ -4,7 +4,9 @@ Write Rust, build an Alkane, and interact with it on an isolated Labcoat regtest
 
 ## Try it
 
-Open [play.labcoat.sh](https://play.labcoat.sh) and use the example name in the header to switch contracts. Each has its own locally saved draft. On phones, select **Interact** to see the controls.
+Open [play.labcoat.sh](https://play.labcoat.sh) and use the example name to switch contracts. Each has its own locally saved draft.
+
+On phones, unedited examples open in **Interact** and run on your device. Tap **View code** after a call or choose an earlier call in **History** to see the relevant Rust. **Code → Edit Rust** opens the full editor. Switching views preserves the count until you edit the source. A saved draft opens directly in the editor.
 
 | Open a browser preview                                                 | Try this                                   | What to look for                                       |
 | ---------------------------------------------------------------------- | ------------------------------------------ | ------------------------------------------------------ |
@@ -15,7 +17,7 @@ Open [play.labcoat.sh](https://play.labcoat.sh) and use the example name in the 
 
 **Try in browser** runs the unmodified example’s precompiled WebAssembly in a dedicated worker. It provides a temporary map for storage and a synthetic Alkanes context. It can show outgoing transfers. It has no ledger, wallet, indexer, transaction IDs or chain fees. Restarting, editing, switching examples or reloading clears the preview. Choose **Restore starter → Restore only** to discard edits and use this mode again.
 
-**Run** sends the current Rust source to the compiler and deploys the result to a fresh Labcoat regtest chain. This is the path for edits, real transaction traces, WASM and deployed ABI downloads. It works even without a browser preview. A successful deployment replaces this tab's previous regtest session, even when switching examples. The local development server automatically runs the starter on a clean visit to the root page.
+**Run** sends the current Rust source to the compiler and deploys the result to a fresh Labcoat regtest chain. This is the path for edits, real transaction traces, WASM and deployed ABI downloads. It works even without a browser preview. A successful deployment replaces this tab's previous regtest session, even when switching examples. On desktop the local development server automatically runs the starter on a clean visit to the root page.
 
 ### Edit the Counter on regtest
 

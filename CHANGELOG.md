@@ -6,6 +6,7 @@ All notable Labcoat CLI and test-harness changes are documented here. Releases u
 
 ### Added
 
+- Mobile Playground with instant browser examples, call history linked to Rust source, and quick access from the homepage and guide.
 - [Playground guide](https://labcoat.sh/docs/playground/) with browser exercises, regtest deployment and local project export.
 - [Labcoat Playground](https://play.labcoat.sh) in `apps/playground` for editing Rust, trying four WebAssembly examples in the browser and deploying changes to Labcoat regtest.
 
