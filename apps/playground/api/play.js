@@ -1,10 +1,20 @@
 import { createHash, randomUUID } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { Sandbox } from '@vercel/sandbox'
 import snapshotId from '../snapshot.js'
 
 const cwd = '/vercel/playground'
 const drop = ['--no-new-privs', '--ambient-caps=-all', '--inh-caps=-all', '--bounding-set=-all']
-const poolName = 'counter-' + snapshotId.slice(-12).toLowerCase()
+// Ship trusted runtime fixes with the Function. Only toolchain and dependency
+// changes require a new VM image. Separate preview and production sessions.
+const runtimeFiles = ['compiler', 'dispatch', 'index', 'limits', 'network'].map((name) => ({
+  path: cwd + '/server/' + name + '.mjs',
+  content: readFileSync('server/' + name + '.mjs'),
+}))
+const version = createHash('sha256').update(snapshotId)
+for (const file of runtimeFiles) version.update(file.path).update(file.content)
+const poolName =
+  (process.env.VERCEL_ENV === 'production' ? 'play-' : 'preview-') + version.digest('hex').slice(0, 16)
 const allowed = new Map([
   ['run', 'POST'],
   ['call', 'POST'],
@@ -46,6 +56,7 @@ async function pool(canStart) {
         resources: { vcpus: 1 },
         timeout: 1200000,
         onCreate: async (vm) => {
+          await vm.writeFiles(runtimeFiles)
           await vm.runCommand({
             cwd,
             cmd: 'setpriv',
@@ -70,7 +81,7 @@ export default async function handler(req, res) {
   if (
     req.headers['x-playground'] !== '1' ||
     (site && site !== 'same-origin') ||
-    (origin && origin !== 'https://' + req.headers.host)
+    (origin && origin !== 'https://play.labcoat.sh' && origin !== 'https://' + req.headers.host)
   )
     return res.status(403).json({ message: 'Use the playground to run a contract.' })
   const client = createHash('sha256')

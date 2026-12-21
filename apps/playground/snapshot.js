@@ -1,1 +1,1 @@
-export default 'snap_ea26ce0a9e5757bf97f41c5c8ccd'
+export default 'snap_308e8c94477c017cd5fdf69f9a98'

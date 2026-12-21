@@ -61,7 +61,6 @@ npm start
 
 Open http://127.0.0.1:3000 on the host. Setup fetches the matching Alkanes indexer, builds trusted dependencies from the locked starter, and records Cargo's compiler arguments. It needs network access. Use `CC_wasm32_unknown_unknown` to specify an alternate Clang path. Re-run preparation and restart after moving the checkout or changing the toolchain. Preparation records machine-specific paths under ignored `.lab/`.
 
-
 ## Test
 
 ```sh
@@ -85,11 +84,11 @@ To verify the hosted Counter flow, use `BASE_URL=https://play.labcoat.sh npm run
 
 ## Release on Vercel
 
-The production project is `labcoat-playground` on the `idemresearch` team. Its production domain is `play.labcoat.sh`. The project root is `apps/playground`. Merge changes into `main` to deploy the UI and gateway automatically. The compiler toolchain is pinned separately in `snapshot.js`. The Vite build uses `VITE_HOSTED=1` and the Node 24 Function in `api/play.js` uses project-scoped Sandbox access. Keep the existing firewall rule enabled.
+The Git-linked production project is `labcoat-play` on the `idemresearch` team. Its production domain is `play.labcoat.sh`. The project root is `apps/playground`. Merge changes into `main` to deploy the UI, gateway and server modules automatically. The compiler toolchain is pinned separately in `snapshot.js`. The Vite build uses `VITE_HOSTED=1` and the Node 24 Function in `api/play.js` uses project-scoped Sandbox access. Keep the existing firewall rule enabled.
 
-Only a validated **Run** request can start a new sandbox. Session reads, artifact requests and method calls require an existing sandbox. The Function starts a named, nonpersistent sandbox from a pinned image in `iad1` and reuses it for subsequent requests. The VM has no exposed ports or outbound network access. The Function passes JSON data into `server/dispatch.mjs` over the Sandbox SDK. The dispatcher calls the loopback server. Both processes run with Linux capabilities dropped. The web build and the VM image have separate release steps.
+Only a validated **Run** request can start a new sandbox. Session reads, artifact requests and method calls require an existing sandbox. The Function starts a named, nonpersistent sandbox from a pinned image in `iad1` and reuses it for subsequent requests. The VM has no exposed ports or outbound network access. The Function passes JSON data into `server/dispatch.mjs` over the Sandbox SDK. The dispatcher calls the loopback server. Both processes run with Linux capabilities dropped. The gateway copies the bundled server modules onto a new worker at startup. A server code or snapshot change selects a new runtime, so active regtest sessions can expire at release. Preview and production use different worker names.
 
-For changes to the server, starter project or compiler, rebuild the image before deploying the web app.
+For changes to the compiler toolchain, VM dependencies or pinned Cargo project, rebuild the image before deploying the web app.
 
 1. Create a clean, network-enabled x86-64 Ubuntu 26.04 build sandbox in the same project and region. Use Node 24. Copy only the tracked files from `git archive HEAD:apps/playground package.json package-lock.json project server tests scripts/bootstrap.sh` to `/vercel/playground`. Keep credentials, user submissions and local caches out of the image.
 2. Run `bash scripts/bootstrap.sh` there as the sandbox user with sudo available. This sets up the trusted prerequisites, compiles the Cargo dependencies and checks the result. Snapshot the clean build sandbox.
