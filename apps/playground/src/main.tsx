@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from 'react'
+import React, { useEffect, useState, useRef, useSyncExternalStore } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   ArrowUpRight,
@@ -32,7 +32,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react'
-import type { EditorView } from '@codemirror/view'
+import { EditorView } from '@codemirror/view'
 import Editor from './Editor'
 import { Modal, Inspector, CopyButton } from './Inspector'
 import { clock, download, usePlayground } from './playground'
@@ -40,6 +40,15 @@ import manifest from '../project/contracts/counter/Cargo.toml?raw'
 
 import { examples, readExample, type Example } from './examples'
 import './style.css'
+import MobilePreview from './MobilePreview'
+
+const phoneLayout = matchMedia(
+  '(max-width: 760px), (pointer: coarse) and (max-height: 490px) and (max-width: 1000px)',
+)
+function subscribeToLayout(listener: () => void) {
+  phoneLayout.addEventListener('change', listener)
+  return () => phoneLayout.removeEventListener('change', listener)
+}
 
 const symbols = { counter: Box, token: Coins, poll: Vote, calculator: Calculator }
 
@@ -55,17 +64,50 @@ function App() {
   return <Workspace key={example.id} example={example} select={select} />
 }
 function Workspace({ example, select }: { example: Example; select: (e: Example) => void }) {
-  const p = usePlayground(example)
-  const Symbol = symbols[example.id]
+  const phone = useSyncExternalStore(subscribeToLayout, () => phoneLayout.matches)
+  const p = usePlayground(example, phone)
+  const [editLine, openEditor] = useState<number | undefined>(p.isStarter ? undefined : 0)
   useEffect(() => {
     document.title = example.name + ' · Labcoat Playground'
   }, [example])
+  // Both views share the same worker, source and deployed session. Never replace a draft.
+  const canPreview = phone && p.isStarter && !p.contract && p.busy !== 'run'
+  const showPreview = canPreview && editLine === undefined
+  useEffect(() => {
+    if (showPreview && !p.preview && !p.error && !p.busy) void p.tryBrowser()
+  }, [showPreview])
+  if (showPreview) {
+    return <MobilePreview p={p} choose={select} edit={openEditor} />
+  }
+  return (
+    <WorkspaceEditor
+      p={p}
+      select={select}
+      editLine={editLine}
+      backToPreview={canPreview ? () => openEditor(undefined) : undefined}
+    />
+  )
+}
+
+function WorkspaceEditor({
+  p,
+  select,
+  editLine,
+  backToPreview,
+}: {
+  p: ReturnType<typeof usePlayground>
+  select: (example: Example) => void
+  editLine?: number
+  backToPreview?: () => void
+}) {
+  const { example } = p
+  const Symbol = symbols[example.id]
   const [file, setFile] = useState('lib.rs')
   const [full, setFull] = useState(false)
   const [menu, setMenu] = useState('')
   const [modal, setModal] = useState('')
   const [consoleTab, tab] = useState('Console')
-  const [collapsed, collapse] = useState(false)
+  const [collapsed, collapse] = useState(!!editLine)
   const [cursor, setCursor] = useState('Ln 1, Col 1')
   const [fontSize, resize] = useState(Number(localStorage.getItem('labcoat.font')) || 14)
   const [notice, notify] = useState('')
@@ -75,6 +117,19 @@ function Workspace({ example, select }: { example: Example; select: (e: Example)
   const cargo = file === 'Cargo.toml'
   const running = p.busy === 'run'
   const code = cargo ? manifest.replace('"counter"', '"' + example.id + '"') : p.source
+  useEffect(() => {
+    if (editLine && editor.current) {
+      const view = editor.current
+      const line = view.state.doc.line(Math.min(editLine, view.state.doc.lines))
+      view.dispatch({
+        selection: { anchor: line.from },
+        effects: EditorView.scrollIntoView(line.from, { y: 'center' }),
+      })
+    }
+  }, [])
+  useEffect(() => {
+    if (p.contract && !p.dirty) setMobile('Interact')
+  }, [p.contract])
   function toggle(name: string) {
     setMenu(menu === name ? '' : name)
   }
@@ -268,7 +323,11 @@ function Workspace({ example, select }: { example: Example; select: (e: Example)
       </header>
       <nav className="mobile-tabs">
         {['Code', 'Interact'].map((name) => (
-          <button key={name} className={mobile === name ? 'active' : ''} onClick={() => setMobile(name)}>
+          <button
+            key={name}
+            className={mobile === name ? 'active' : ''}
+            onClick={() => (name === 'Interact' && backToPreview ? backToPreview() : setMobile(name))}
+          >
             {name}
           </button>
         ))}

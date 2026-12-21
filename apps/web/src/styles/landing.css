@@ -748,6 +748,28 @@
 
 /* Narrow layouts ----------------------------------------------------------- */
 
+.mobile-playground {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .mobile-playground {
+    display: flex;
+    max-width: 34rem;
+    min-height: 52px;
+    margin: 0 0 1.5rem;
+    font-size: 1rem;
+  }
+
+  .desktop-playground {
+    display: none;
+  }
+
+  .hero-lede {
+    margin-block: 1rem 1.25rem;
+  }
+}
+
 @media (min-width: 64.01rem) {
   .hero h1 {
     font-size: clamp(2.6rem, 3.6vw, 3.3rem);

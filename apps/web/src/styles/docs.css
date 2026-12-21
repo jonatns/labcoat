@@ -168,7 +168,7 @@ h1#_top {
 }
 
 .sl-markdown-content > p > strong:only-child > a[href^="https://play.labcoat.sh/"]::after {
-  content: '↗' / '';
+  content: '→' / '';
   color: var(--acid);
 }
 
@@ -281,6 +281,62 @@ h1#_top {
 
 .sl-markdown-content td:first-child code {
   white-space: nowrap;
+}
+
+/* Keep one set of example links in the guide and its plain-text version. */
+@media (max-width: 760px) {
+  .sl-markdown-content .table-scroll:has(a[href^="https://play.labcoat.sh/"]) {
+    table, tbody, td {
+      display: block;
+      width: auto;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      color: var(--ink-soft);
+      font-size: 1rem;
+    }
+
+    thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    tr {
+      position: relative;
+      display: grid;
+      gap: 0.35rem;
+      margin: 0 0 0.75rem;
+      border: 1px solid var(--line);
+      padding: 1rem;
+      background: var(--surface);
+    }
+
+    tr:focus-within, tr:hover {
+      border-color: var(--acid);
+      background: var(--acid-dim);
+    }
+
+    td:first-child a {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 650;
+      font-size: 1.125rem;
+      color: var(--acid);
+    }
+
+    td:first-child a::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+    }
+
+    td:first-child a::after {
+      content: '→' / '';
+    }
+  }
 }
 
 /* Code frames: square, hairline, Plex Mono — the homepage terminal. */

@@ -15,10 +15,12 @@ on Labcoat Network.
 ## Run an example in your browser
 
 Select **Increment** twice. The count goes from 0 to 2. Select **Decrement**
-to bring it back to 1. On a phone, open **Interact** to see the controls.
+to bring it back to 1. On a phone, the example opens in **Interact**.
+Tap **View code** to see the Rust behind the last call, or **History** to
+inspect an earlier call.
 
-The links below start each example in browser mode. You can also choose an
-example from the menu beside the Labcoat logo and select **Try in browser**.
+The links below start each example in browser mode. To switch examples, tap
+the contract name. On desktop, select **Try in browser** if prompted.
 
 | Example | Try it | Expected result |
 | --- | --- | --- |
@@ -42,7 +44,8 @@ from the example menu. That replaces your edits with the original source.
 seed phrases, wallet keys, and API credentials out of the editor.
 :::
 
-1. Return to **Counter** and open `lib.rs`. Change `const STEP: u128 = 1;`
+1. Return to **Counter** and open `lib.rs`. On a phone, choose **Code → Edit Rust**.
+   Change `const STEP: u128 = 1;`
    to `const STEP: u128 = 7;`. Editing ends the browser preview.
 2. Press **Run** or **Ctrl+Enter** (**⌘+Enter** on macOS). The server compiles
    the Rust to WASM and deploys it to a fresh Labcoat regtest chain with a
@@ -59,7 +62,8 @@ Use **Reset** to clear the count on the current chain.
 
 ## Export a project and continue locally
 
-Choose **Export → Labcoat project (.zip)** to download your current draft,
+In the mobile preview, choose **More options (⋯) → Export project (.zip)**.
+In the editor, choose **Export → Labcoat project (.zip)** to download your current draft,
 Cargo files, deployment script, and starter tests. The browser creates the ZIP
 locally, even if the draft has a compiler error. Wallets, transaction history,
 and chain state stay out of the archive.
