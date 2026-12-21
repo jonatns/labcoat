@@ -3,6 +3,11 @@ title: Contracts
 description: Author Alkanes contracts, share workspace libraries, build WebAssembly artifacts, deploy, simulate, call, and trace.
 ---
 
+Explore [Poll](https://play.labcoat.sh/?example=poll&mode=browser) to see how a
+contract stores votes, or [Calculator](https://play.labcoat.sh/?example=calculator&mode=browser)
+to try a method with two arguments. The [Playground guide](/docs/playground/)
+shows how to export either example as a Cargo workspace.
+
 ## Authoring contracts
 
 Each contract lives in its own Cargo package under `contracts/<name>/`. Add a

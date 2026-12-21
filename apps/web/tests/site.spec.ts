@@ -33,6 +33,7 @@ test('homepage leads with the agent prompt, keeps the manual path, and has a key
   const start = page.getByRole('tablist', { name: 'How to start' });
   await expect(start.getByRole('tab', { name: 'Agent' })).toHaveAttribute('aria-selected', 'true');
   const hero = page.locator('.hero');
+  await expect(hero.getByRole('link', { name: 'Launch Playground' })).toHaveAttribute('href', 'https://play.labcoat.sh/');
   await expect(hero.getByRole('button', { name: 'Copy agent prompt' })).toBeVisible();
   await expect(hero.getByRole('button', { name: 'Copy install command' })).toBeHidden();
   // Just the button: the text appears only when the clipboard is unavailable.
@@ -70,6 +71,40 @@ test('homepage leads with the agent prompt, keeps the manual path, and has a key
   await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('ArrowLeft');
   await expect(tabs.last()).toHaveAttribute('aria-selected', 'true');
+});
+
+test('Playground links open the matching starter in browser mode', async ({ page }) => {
+  const exampleUrl = (id: string) => `https://play.labcoat.sh/?example=${id}&mode=browser`;
+  const main = page.locator('main');
+  const open = main.getByRole('link', { name: /Open in Playground/ });
+
+  await page.goto('/docs/');
+  await expect(page.locator('nav.sidebar a[href="https://play.labcoat.sh/"]')).toContainText('Playground');
+  await expect(page.locator('nav.sidebar a[href="/docs/playground/"]')).toHaveCount(1);
+  await expect(open).toHaveAttribute('href', exampleUrl('counter'));
+  await page.locator('a[rel="next"]').click();
+  await expect(page).toHaveURL('/docs/playground/');
+  await expect(page.locator('a[rel="prev"]')).toHaveAttribute('href', '/docs/');
+  await expect(open).toHaveAttribute('href', exampleUrl('counter'));
+  for (const name of ['Counter', 'Token', 'Poll', 'Calculator']) {
+    const link = main.locator('table').getByRole('link', { name, exact: true });
+    await expect(link).toHaveAttribute('href', exampleUrl(name.toLowerCase()));
+  }
+
+  for (const slug of ['installation', 'quickstart']) {
+    await page.goto(`/docs/getting-started/${slug}/`);
+    await expect(main.getByRole('link', { name: 'Try Labcoat in your browser' })).toHaveAttribute('href', exampleUrl('counter'));
+  }
+  for (const [slug, example] of Object.entries({
+    'first-contract': 'counter',
+    'web-app': 'counter',
+    'upgradeable-contract': 'counter',
+    orbitals: 'token',
+    'token-exchange': 'token',
+  })) {
+    await page.goto(`/docs/tutorials/${slug}/`);
+    await expect(open).toHaveAttribute('href', exampleUrl(example));
+  }
 });
 
 test('theme choice is shared between the homepage and the docs', async ({ page }) => {

@@ -153,6 +153,25 @@ h1#_top {
   text-decoration-color: currentColor;
 }
 
+/* A standalone bold Playground link is a launch button in the rendered
+ * guide and a regular link in the raw Markdown and agent index. */
+.sl-markdown-content > p > strong:only-child > a[href^="https://play.labcoat.sh/"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.875rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--acid);
+  background: var(--acid-dim);
+  font-size: 0.94rem;
+  text-decoration: none;
+}
+
+.sl-markdown-content > p > strong:only-child > a[href^="https://play.labcoat.sh/"]::after {
+  content: '↗' / '';
+  color: var(--acid);
+}
+
 .sl-markdown-content code:not(:where(.not-content *, pre *)) {
   padding: 0.08em 0.32em;
   border: 1px solid var(--line-soft);

@@ -3,6 +3,9 @@ title: Installation
 description: Install the Labcoat CLI, compilation prerequisites, and its matching managed runtime.
 ---
 
+[Try Labcoat in your browser](https://play.labcoat.sh/?example=counter&mode=browser) before installing anything.
+The [Playground guide](/docs/playground/) covers the four examples and how to export a project.
+
 Install the latest stable `labcoat` release on macOS or Linux (arm64 and x86_64; Windows is not supported):
 
 ```bash

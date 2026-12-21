@@ -3,6 +3,9 @@ title: Quick start
 description: Scaffold, test, fund, build, deploy, call, and trace an Alkanes contract.
 ---
 
+[Try Labcoat in your browser](https://play.labcoat.sh/?example=counter&mode=browser) to run Counter immediately.
+For the browser version of this walkthrough, see the [Playground guide](/docs/playground/).
+
 Prefer to hand this to a coding agent? Give it the prompt in
 [Start with an agent](/docs/getting-started/agent-onboarding/).
 

@@ -7,6 +7,8 @@ const dist = path.join(root, 'dist');
 const required = [
   'index.html',
   'docs/index.html',
+  'docs/playground/index.html',
+  'docs/playground.md.txt',
   'docs/getting-started/quickstart/index.html',
   'docs/getting-started/agent-onboarding/index.html',
   'docs/getting-started/agent-onboarding.md.txt',

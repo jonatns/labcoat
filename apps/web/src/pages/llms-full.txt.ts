@@ -15,6 +15,7 @@ function stripFrontmatter(markdown: string) {
 // concepts -> tutorials -> guides -> reference rather than alphabetical paths.
 const readingOrder = [
   'index',
+  'playground',
   'getting-started/installation',
   'getting-started/quickstart',
   'getting-started/agent-onboarding',

@@ -8,6 +8,11 @@ in `deploy.rs`, gives one to a second wallet, and swaps them in one
 transaction: first with the local one-command exchange, then with the PSBT
 ceremony that public networks use.
 
+Try **Claim** in the capped Token example to see a transfer of 10 units.
+The CLI walkthrough below creates two fixed-supply tokens for the swap.
+
+**[Open in Playground](https://play.labcoat.sh/?example=token&mode=browser)**
+
 You need a [Labcoat installation](/docs/getting-started/installation/) and
 about fifteen minutes. The first build compiles the Alkanes runtime and takes
 the longest.

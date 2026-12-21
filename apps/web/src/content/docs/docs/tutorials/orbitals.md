@@ -21,6 +21,12 @@ This tutorial writes both contracts, tests them natively, deploys them on
 Labcoat Network, mints a few orbitals, sends one to a second wallet, and ends
 with a network test.
 
+Compare the two minting models. In the Token example, select **Claim** twice
+to issue more units of the same Alkane. The CLI tutorial below creates a
+distinct Alkane for each NFT.
+
+**[Open in Playground](https://play.labcoat.sh/?example=token&mode=browser)**
+
 You need a [Labcoat installation](/docs/getting-started/installation/) of
 0.6.0 or later and about twenty minutes. The first build compiles the Alkanes runtime and takes
 the longest.
