@@ -1,7 +1,7 @@
 {
   "framework": "vite",
   "installCommand": "npm ci --no-audit --no-fund",
-  "buildCommand": "node --test tests/gateway.test.mjs tests/limits.test.mjs && VITE_HOSTED=1 npm run build",
+  "buildCommand": "node --test tests/gateway.test.mjs tests/limits.test.mjs && VITE_HOSTED=1 npm run build && node scripts/revision.mjs",
   "outputDirectory": "dist",
   "regions": ["iad1"],
   "functions": {
@@ -11,6 +11,10 @@
     }
   },
   "headers": [
+    {
+      "source": "/revision.json",
+      "headers": [{ "key": "Cache-Control", "value": "no-store" }]
+    },
     {
       "source": "/(.*)",
       "headers": [
